@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     CHROMA_PERSIST_DIR: str = "./chroma_data"
 
+    CHUNKING_STRATEGY: str = "recursive"
+    CHUNK_SIZE: int = 512
+    CHUNK_OVERLAP: int = 50
+
     class Config:
         env_file = ".env"
         case_sensitive = True
