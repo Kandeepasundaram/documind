@@ -1,71 +1,69 @@
-import { useState, useEffect } from 'react'
-import { useApi } from './hooks/useApi'
+import { useState } from 'react'
+import FileUpload from './components/FileUpload'
+import ChatBox from './components/ChatBox'
+import CitationPanel from './components/CitationPanel'
 import './App.css'
 
-function App() {
-  const [result, setResult] = useState(null)
-  const { apiCall, loading, error } = useApi()
+export default function App() {
+  const [uploadInfo, setUploadInfo] = useState(null)
+  const [collection, setCollection] = useState('documents')
+  const [history, setHistory] = useState([])
 
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const response = await apiCall('GET', '/health')
-        setResult({
-          success: true,
-          data: response,
-        })
-      } catch (err) {
-        setResult({
-          success: false,
-          error: err.message,
-        })
-      }
-    }
-    checkHealth()
-  }, [])
+  const handleUploadSuccess = (data, col) => {
+    setUploadInfo(data)
+    setCollection(col)
+    setHistory([])
+  }
 
-  const handleTestApiCall = async () => {
-    try {
-      const response = await apiCall('GET', '/health')
-      setResult({
-        success: true,
-        data: response,
-      })
-    } catch (err) {
-      setResult({
-        success: false,
-        error: err.message,
-      })
-    }
+  const handleAnswer = (query, data) => {
+    setHistory(prev => [{ query, ...data }, ...prev])
   }
 
   return (
-    <div className="container">
-      <h1>GenAI Project Template</h1>
-      <p>Frontend successfully loaded and connected to backend</p>
-
-      <button
-        onClick={handleTestApiCall}
-        disabled={loading}
-        className="btn"
-      >
-        {loading ? 'Loading...' : 'Test API Call'}
-      </button>
-
-      {result && (
-        <div className={`result ${result.success ? 'success' : 'error'}`}>
-          <h2>{result.success ? 'Success' : 'Error'}</h2>
-          <pre>{JSON.stringify(result, null, 2)}</pre>
+    <div className="app-layout">
+      <header className="app-header">
+        <div className="header-inner">
+          <h1>DocuMind</h1>
+          <p>RAG Document Q&amp;A — powered by Gemini + ChromaDB</p>
         </div>
-      )}
+      </header>
 
-      {error && (
-        <div className="error-message">
-          Error: {error}
-        </div>
-      )}
+      <main className="app-main">
+        <aside className="sidebar">
+          <FileUpload onUploadSuccess={handleUploadSuccess} />
+
+          {uploadInfo && (
+            <div className="upload-summary">
+              <h3>✅ Ingested</h3>
+              <ul>
+                <li>📁 {uploadInfo.documents?.join(', ')}</li>
+                <li>🧩 {uploadInfo.chunks} chunks</li>
+                <li>📝 ~{uploadInfo.total_tokens?.toLocaleString()} tokens</li>
+              </ul>
+            </div>
+          )}
+        </aside>
+
+        <section className="content">
+          {uploadInfo ? (
+            <>
+              <ChatBox collection={collection} onAnswer={handleAnswer} />
+              <CitationPanel history={history} />
+            </>
+          ) : (
+            <div className="empty-state">
+              <div className="empty-icon">📚</div>
+              <h2>Upload a PDF to get started</h2>
+              <p>Drop any PDF in the panel on the left, then ask questions about it.</p>
+              <div className="feature-pills">
+                <span>✦ Semantic search</span>
+                <span>✦ Source citations</span>
+                <span>✦ Two chunking strategies</span>
+              </div>
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   )
 }
-
-export default App
