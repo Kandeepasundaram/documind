@@ -1,8 +1,8 @@
 # CLAUDE.md
 
-This repo is a **cloneable scaffold** for GenAI portfolio projects, not a finished product: FastAPI backend wired to Google Gemini (via LangChain) and a local ChromaDB vector store, paired with a React + Vite frontend.
+DocuMind is a RAG document Q&A app built on a cloneable GenAI scaffold (see [genai-template-main](https://github.com/Kandeepasundaram/genai-template-main)): FastAPI backend wired to Google Gemini (via LangChain) and a local ChromaDB vector store, paired with a React + Vite frontend.
 
-If you're working inside a project that was cloned *from* this template, treat the `/documents` + `/query` endpoints and the corresponding frontend forms as a **worked example to replace**, not a feature to preserve. Same for the health-check-only parts of the original demo UI.
+Upload a PDF → it's chunked (fixed-size or recursive, configurable) → embedded via Gemini → stored in ChromaDB. Ask a question → top-k chunks retrieved → Gemini answers grounded in that context → answer + exact source quotes (with page numbers) returned.
 
 ## Where to add things
 
@@ -12,11 +12,13 @@ If you're working inside a project that was cloned *from* this template, treat t
 - Runtime config → `app/config.py` (`Settings`, pydantic-settings, env-driven). Never hardcode a value that belongs in `.env`.
 - Gemini access → `app/llm.py`'s `gemini_client` singleton: `.generate(prompt, temperature=...)`, `.get_embedder()` → `GoogleGenerativeAIEmbeddings` with `.embed_query(text)` / `.embed_documents(texts)`.
 - Vector storage → `app/chromadb.py`'s `chroma_db` singleton: `.get_collection(name)` → `get_or_create_collection`.
-- Frontend demo → `frontend/src/App.jsx` (single component), `frontend/src/api.js` (axios instance + error unwrapping), `frontend/src/hooks/useApi.js` (`{apiCall, loading, error}` hook — call it once per independent action if each needs its own loading/error state, as `App.jsx` does for its three demo actions).
+- PDF parsing/chunking → `app/document_loader.py`'s `PDFLoader` (`fixed` or `recursive` strategy, configurable chunk size/overlap) producing `Chunk` objects.
+- RAG orchestration → `app/rag.py`'s `RAGPipeline(collection_name)`: `.ingest_chunks(chunks)`, `.retrieve(query, top_k)`, `.generate_answer(query, chunks)`, `.ask(query, top_k, temperature)` (retrieve + generate combined).
+- Frontend → `frontend/src/App.jsx` (layout/state), `frontend/src/components/` (`FileUpload`, `ChatBox`, `CitationPanel`), `frontend/src/api.js` (axios instance + error unwrapping).
 
 ## Response envelope convention
 
-Success responses return their own Pydantic schema directly via `response_model=X` — see `/health`, `/documents`, `/query`. They do **not** construct `ApiResponse`. `ApiResponse` (`app/schemas.py`) is built exclusively inside the two exception handlers in `main.py` to shape *error* payloads (`success: false`, `error`, `metadata: {code, environment}`). Don't wrap success payloads in it.
+Success responses return their own Pydantic schema directly via `response_model=X` — see `/health`, `/upload`, `/ask`, `/collections`. They do **not** construct `ApiResponse`. `ApiResponse` (`app/schemas.py`) is built exclusively inside the two exception handlers in `main.py` to shape *error* payloads (`success: false`, `error`, `metadata: {code, environment}`). Don't wrap success payloads in it.
 
 ## Error handling convention
 

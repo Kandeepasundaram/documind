@@ -18,29 +18,33 @@ class HealthResponse(BaseModel):
     environment: str
 
 
-class DocumentIn(BaseModel):
-    id: str
+class UploadResponse(BaseModel):
+    collection: str
+    chunks: int
+    documents: list[str]
+    total_tokens: int
+
+
+class AskRequest(BaseModel):
+    query: str = Field(..., min_length=1, max_length=1000)
+    collection_name: str = Field(..., min_length=1, max_length=100)
+    top_k: int = Field(default=3, ge=1, le=10)
+    temperature: float = Field(default=0.7, ge=0.0, le=1.0)
+
+
+class CitedChunk(BaseModel):
     text: str
-    metadata: dict | None = None
+    source: str
+    page: int
+    chunk_id: str
 
 
-class DocumentResponse(BaseModel):
-    id: str
-    status: str = "stored"
-
-
-class QueryRequest(BaseModel):
-    question: str
-    top_k: int = Field(default=3, ge=1, le=20)
-
-
-class SourceDocument(BaseModel):
-    id: str
-    text: str
-    metadata: dict | None = None
-    distance: float | None = None
-
-
-class QueryResponse(BaseModel):
+class AskResponse(BaseModel):
     answer: str
-    sources: list[SourceDocument]
+    cited_chunks: list[CitedChunk]
+    retrieval_time_ms: float
+    generation_time_ms: float
+
+
+class CollectionsResponse(BaseModel):
+    collections: list[str]

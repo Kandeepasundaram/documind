@@ -20,10 +20,10 @@ export default function ChatBox({ collection, onAnswer }) {
         collection_name: collection,
         top_k: topK,
       })
-      onAnswer(query.trim(), res.data)
+      onAnswer(query.trim(), res)
       setQuery('')
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Ask failed')
+      setError(err.message || 'Ask failed')
     } finally {
       setLoading(false)
     }
@@ -32,16 +32,18 @@ export default function ChatBox({ collection, onAnswer }) {
   return (
     <div className="chat-card">
       <h2>Ask a Question</h2>
-      <p className="collection-badge">Collection: <strong>{collection}</strong></p>
+      <p className="collection-badge">
+        Collection: <strong>{collection}</strong>
+      </p>
 
       <form onSubmit={handleAsk} className="chat-form">
         <textarea
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder="Ask anything about the uploaded document..."
           disabled={loading}
           rows={3}
-          onKeyDown={e => {
+          onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
               handleAsk(e)
@@ -54,7 +56,7 @@ export default function ChatBox({ collection, onAnswer }) {
             <input
               type="number"
               value={topK}
-              onChange={e => setTopK(Number(e.target.value))}
+              onChange={(e) => setTopK(Number(e.target.value))}
               min={1}
               max={10}
               disabled={loading}
@@ -62,7 +64,13 @@ export default function ChatBox({ collection, onAnswer }) {
             />
           </label>
           <button type="submit" disabled={loading || !query.trim()} className="ask-btn">
-            {loading ? <><span className="spinner" /> Thinking...</> : 'Ask →'}
+            {loading ? (
+              <>
+                <span className="spinner" /> Thinking...
+              </>
+            ) : (
+              'Ask →'
+            )}
           </button>
         </div>
       </form>

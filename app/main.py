@@ -1,28 +1,29 @@
 import logging
+import os
+import tempfile
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.chromadb import chroma_db
 from app.config import settings
-from app.errors import APIException, ChromaError, GeminiError
-from app.llm import gemini_client
+from app.document_loader import PDFLoader
+from app.errors import APIException, ChromaError, ValidationError
+from app.rag import RAGPipeline
 from app.schemas import (
     ApiResponse,
-    DocumentIn,
-    DocumentResponse,
+    AskRequest,
+    AskResponse,
+    CitedChunk,
+    CollectionsResponse,
     HealthResponse,
-    QueryRequest,
-    QueryResponse,
-    SourceDocument,
+    UploadResponse,
 )
 
 logger = logging.getLogger(__name__)
 
-DOCUMENTS_COLLECTION = "documents"
-
-app = FastAPI(title="GenAI Project Template", version="0.1.0", docs_url="/docs", openapi_url="/openapi.json")
+app = FastAPI(title="DocuMind — RAG Document Q&A", version="0.1.0", docs_url="/docs", openapi_url="/openapi.json")
 
 app.add_middleware(
     CORSMiddleware,
@@ -38,74 +39,70 @@ async def health():
     return HealthResponse(status="healthy", environment=settings.ENVIRONMENT)
 
 
-@app.post("/documents", response_model=DocumentResponse)
-async def add_document(doc: DocumentIn):
-    """Example RAG endpoint: embed a document and store it in ChromaDB. Replace with your own domain logic."""
-    try:
-        embedding = gemini_client.get_embedder().embed_documents([doc.text])[0]
-    except Exception as e:
-        logger.error(f"Embedding failed for document {doc.id}: {e}")
-        raise GeminiError(f"Failed to embed document: {e}") from e
+@app.post("/upload", response_model=UploadResponse)
+async def upload(
+    file: UploadFile = File(...),
+    collection_name: str = Form(default="documents"),
+    chunking_strategy: str = Form(default=settings.CHUNKING_STRATEGY),
+    chunk_size: int = Form(default=settings.CHUNK_SIZE),
+    chunk_overlap: int = Form(default=settings.CHUNK_OVERLAP),
+):
+    """Upload a PDF and ingest it into ChromaDB."""
+    if not file.filename or not file.filename.endswith(".pdf"):
+        raise ValidationError("Only PDF files are supported.")
 
+    tmp_path = None
     try:
-        collection = chroma_db.get_collection(DOCUMENTS_COLLECTION)
-        collection.add(
-            ids=[doc.id],
-            embeddings=[embedding],
-            documents=[doc.text],
-            metadatas=[doc.metadata] if doc.metadata else None,
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
+            tmp.write(await file.read())
+            tmp_path = tmp.name
+
+        loader = PDFLoader(chunk_size=chunk_size, chunk_overlap=chunk_overlap, strategy=chunking_strategy)
+        chunks = loader.load_pdf(tmp_path)
+
+        if not chunks:
+            raise ValidationError("No text could be extracted from the PDF.")
+
+        for chunk in chunks:
+            chunk.source = file.filename
+
+        result = RAGPipeline(collection_name).ingest_chunks(chunks)
+        total_tokens = sum(len(c.text.split()) for c in chunks)
+
+        return UploadResponse(
+            collection=collection_name,
+            chunks=result["chunks"],
+            documents=result["documents"],
+            total_tokens=total_tokens,
         )
-    except Exception as e:
-        logger.error(f"Chroma add failed for document {doc.id}: {e}")
-        raise ChromaError(f"Failed to store document: {e}") from e
-
-    return DocumentResponse(id=doc.id, status="stored")
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
 
 
-@app.post("/query", response_model=QueryResponse)
-async def query_documents(req: QueryRequest):
-    """Example RAG endpoint: retrieve relevant documents, generate a grounded answer. Replace with your own logic."""
-    try:
-        query_embedding = gemini_client.get_embedder().embed_query(req.question)
-    except Exception as e:
-        logger.error(f"Embedding failed for question: {e}")
-        raise GeminiError(f"Failed to embed question: {e}") from e
+@app.post("/ask", response_model=AskResponse)
+async def ask(req: AskRequest):
+    """Ask a question over uploaded documents."""
+    result = RAGPipeline(req.collection_name).ask(query=req.query, top_k=req.top_k, temperature=req.temperature)
 
-    try:
-        collection = chroma_db.get_collection(DOCUMENTS_COLLECTION)
-        results = collection.query(
-            query_embeddings=[query_embedding],
-            n_results=req.top_k,
-            include=["documents", "metadatas", "distances"],
-        )
-    except Exception as e:
-        logger.error(f"Chroma query failed: {e}")
-        raise ChromaError(f"Failed to query documents: {e}") from e
-
-    ids = results["ids"][0]
-    documents = results["documents"][0]
-    metadatas = results["metadatas"][0]
-    distances = results["distances"][0]
-
-    sources = [
-        SourceDocument(id=doc_id, text=text, metadata=meta, distance=dist)
-        for doc_id, text, meta, dist in zip(ids, documents, metadatas, distances, strict=True)
-    ]
-
-    context = "\n\n".join(f"- {s.text}" for s in sources) if sources else "No relevant documents found."
-    prompt = (
-        "Answer the question using only the context below. "
-        "If the context doesn't contain the answer, say you don't know.\n\n"
-        f"Context:\n{context}\n\nQuestion: {req.question}\nAnswer:"
+    return AskResponse(
+        answer=result["answer"],
+        cited_chunks=[CitedChunk(**c) for c in result["cited_chunks"]],
+        retrieval_time_ms=result["retrieval_time_ms"],
+        generation_time_ms=result["generation_time_ms"],
     )
 
-    try:
-        answer = gemini_client.generate(prompt)
-    except Exception as e:
-        logger.error(f"Generation failed: {e}")
-        raise GeminiError(f"Failed to generate answer: {e}") from e
 
-    return QueryResponse(answer=answer, sources=sources)
+@app.get("/collections", response_model=CollectionsResponse)
+async def list_collections():
+    """List all available document collections."""
+    try:
+        names = [c.name for c in chroma_db.get_client().list_collections()]
+    except Exception as e:
+        logger.error(f"Collections error: {e}")
+        raise ChromaError(f"Failed to list collections: {e}") from e
+
+    return CollectionsResponse(collections=names)
 
 
 @app.exception_handler(APIException)
