@@ -26,9 +26,9 @@ export default function FileUpload({ onUploadSuccess }) {
       const res = await api.post('/upload', form, {
         headers: { 'Content-Type': 'multipart/form-data' },
       })
-      onUploadSuccess(res.data, collection)
+      onUploadSuccess(res, collection)
     } catch (err) {
-      setError(err.response?.data?.error || err.message || 'Upload failed')
+      setError(err.message || 'Upload failed')
     } finally {
       setUploading(false)
     }
@@ -50,14 +50,18 @@ export default function FileUpload({ onUploadSuccess }) {
           Collection name
           <input
             value={collection}
-            onChange={e => setCollection(e.target.value)}
+            onChange={(e) => setCollection(e.target.value)}
             placeholder="documents"
             disabled={uploading}
           />
         </label>
         <label>
           Chunking strategy
-          <select value={strategy} onChange={e => setStrategy(e.target.value)} disabled={uploading}>
+          <select
+            value={strategy}
+            onChange={(e) => setStrategy(e.target.value)}
+            disabled={uploading}
+          >
             <option value="recursive">Recursive (semantic)</option>
             <option value="fixed">Fixed-size</option>
           </select>
@@ -66,7 +70,10 @@ export default function FileUpload({ onUploadSuccess }) {
 
       <div
         className={`drop-zone ${dragging ? 'drag-over' : ''} ${uploading ? 'uploading' : ''}`}
-        onDragOver={e => { e.preventDefault(); setDragging(true) }}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         onClick={() => !uploading && fileRef.current.click()}
@@ -76,7 +83,7 @@ export default function FileUpload({ onUploadSuccess }) {
           type="file"
           accept=".pdf"
           style={{ display: 'none' }}
-          onChange={e => handleFile(e.target.files[0])}
+          onChange={(e) => handleFile(e.target.files[0])}
         />
         {uploading ? (
           <div className="upload-spinner">
@@ -86,7 +93,9 @@ export default function FileUpload({ onUploadSuccess }) {
         ) : (
           <>
             <div className="drop-icon">📄</div>
-            <p>Drop a PDF here or <strong>click to browse</strong></p>
+            <p>
+              Drop a PDF here or <strong>click to browse</strong>
+            </p>
             <p className="drop-sub">PDF files only</p>
           </>
         )}

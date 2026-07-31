@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     CHROMA_PERSIST_DIR: str = "./chroma_data"
     FRONTEND_PORT: int = 5173
 
+    CHUNKING_STRATEGY: str = "recursive"
+    CHUNK_SIZE: int = 512
+    CHUNK_OVERLAP: int = 50
+
     class Config:
         env_file = ".env"
         case_sensitive = True

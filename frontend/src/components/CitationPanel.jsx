@@ -14,8 +14,8 @@ export default function CitationPanel({ history }) {
             <span className="a-label">A</span>
             <div className="answer-text">{item.answer}</div>
             <div className="timing">
-              ⚡ Retrieved in {item.retrieval_time_ms?.toFixed(0)}ms ·
-              Generated in {item.generation_time_ms?.toFixed(0)}ms
+              ⚡ Retrieved in {item.retrieval_time_ms?.toFixed(0)}ms · Generated in{' '}
+              {item.generation_time_ms?.toFixed(0)}ms
             </div>
           </div>
 
@@ -29,7 +29,8 @@ export default function CitationPanel({ history }) {
                     <span className="page-badge">p. {chunk.page}</span>
                   </div>
                   <blockquote className="citation-text">
-                    {chunk.text.slice(0, 300)}{chunk.text.length > 300 ? '...' : ''}
+                    {chunk.text.slice(0, 300)}
+                    {chunk.text.length > 300 ? '...' : ''}
                   </blockquote>
                 </div>
               ))}
