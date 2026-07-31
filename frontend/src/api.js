@@ -10,8 +10,8 @@ const api = axios.create({
 })
 
 api.interceptors.response.use(
-  response => response.data,
-  error => {
+  (response) => response.data,
+  (error) => {
     console.error('API error:', error)
     throw new Error(error.response?.data?.error || error.message || 'API request failed')
   }

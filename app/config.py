@@ -1,5 +1,4 @@
 from pydantic_settings import BaseSettings
-from typing import Optional
 
 
 class Settings(BaseSettings):
@@ -11,10 +10,7 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
     CHROMA_PERSIST_DIR: str = "./chroma_data"
-
-    CHUNKING_STRATEGY: str = "recursive"
-    CHUNK_SIZE: int = 512
-    CHUNK_OVERLAP: int = 50
+    FRONTEND_PORT: int = 5173
 
     class Config:
         env_file = ".env"
