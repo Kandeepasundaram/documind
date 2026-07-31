@@ -1,6 +1,8 @@
+import logging
+
 import google.generativeai as genai
 from langchain_google_genai import GoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-import logging
+
 from app.config import settings
 
 logger = logging.getLogger(__name__)

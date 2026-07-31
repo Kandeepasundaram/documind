@@ -1,6 +1,8 @@
-import chromadb
-from app.config import settings
 import logging
+
+import chromadb
+
+from app.config import settings
 
 logger = logging.getLogger(__name__)
 
