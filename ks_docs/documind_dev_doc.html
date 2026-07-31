@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DocuMind — Developer Documentation</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d2e;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #6c8bff;
+    --accent2: #a78bfa;
+    --text: #e2e8f0;
+    --text-muted: #8892b0;
+    --green: #4ade80;
+    --red: #f87171;
+    --yellow: #fbbf24;
+    --radius: 10px;
+    --font: 'Segoe UI', Inter, system-ui, sans-serif;
+    --mono: 'Consolas', 'SFMono-Regular', Menlo, monospace;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f7f8fb;
+      --surface: #ffffff;
+      --surface2: #f0f2f8;
+      --border: #dde1ee;
+      --text: #1b1e2b;
+      --text-muted: #5b6178;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.65;
+  }
+
+  a { color: var(--accent); }
+
+  code, pre {
+    font-family: var(--mono);
+  }
+
+  code {
+    background: var(--surface2);
+    padding: 0.1rem 0.4rem;
+    border-radius: 5px;
+    font-size: 0.88em;
+    border: 1px solid var(--border);
+  }
+
+  pre {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+  pre code { background: none; border: none; padding: 0; }
+
+  .layout {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  nav.sidebar {
+    width: 240px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.75rem 1.25rem;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    font-size: 1.15rem;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 0.15rem;
+  }
+  .brand-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: 1.75rem;
+  }
+
+  nav.sidebar ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  nav.sidebar li { margin-bottom: 0.15rem; }
+  nav.sidebar a {
+    display: block;
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.87rem;
+  }
+  nav.sidebar a:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  main {
+    flex: 1;
+    padding: 2.5rem 3rem 6rem;
+    max-width: 920px;
+  }
+
+  section { margin-bottom: 3.5rem; scroll-margin-top: 1.5rem; }
+
+  h1 {
+    font-size: 2rem;
+    margin: 0 0 0.4rem;
+  }
+  .tagline {
+    color: var(--text-muted);
+    font-size: 1.05rem;
+    margin-bottom: 2rem;
+  }
+  h2 {
+    font-size: 1.35rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+    margin-bottom: 1.25rem;
+  }
+  h3 { font-size: 1.05rem; margin: 1.5rem 0 0.6rem; }
+  p { color: var(--text); }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin-bottom: 0.35rem; }
+
+  .badges { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .badge {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1rem;
+  }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+  }
+  .feature-card .icon { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .feature-card h4 { margin: 0 0 0.4rem; font-size: 0.95rem; }
+  .feature-card p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+
+  .journey {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .step {
+    display: flex;
+    gap: 1rem;
+    position: relative;
+  }
+  .step .marker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .step .dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    flex-shrink: 0;
+  }
+  .step .line {
+    width: 2px;
+    flex: 1;
+    background: var(--border);
+    margin: 0.25rem 0;
+  }
+  .step:last-child .line { display: none; }
+  .step .body {
+    padding-bottom: 1.75rem;
+    padding-top: 0.15rem;
+  }
+  .step .body h4 { margin: 0 0 0.3rem; font-size: 1rem; }
+  .step .body p { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+  .step .body .meta {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--accent);
+    background: rgba(108,139,255,0.1);
+    border: 1px solid rgba(108,139,255,0.3);
+    padding: 0.15rem 0.55rem;
+    border-radius: 20px;
+  }
+
+  .arch {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .arch-box {
+    width: 100%;
+    max-width: 520px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    background: var(--surface2);
+    font-size: 0.85rem;
+  }
+  .arch-box .label { font-weight: 700; color: var(--accent); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.3rem; }
+  .arch-box .items { color: var(--text-muted); font-size: 0.82rem; }
+  .arch-arrow { color: var(--text-muted); font-size: 1.1rem; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--text-muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  tr:last-child td { border-bottom: none; }
+
+  .endpoint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .endpoint-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; }
+  .method {
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    letter-spacing: 0.03em;
+  }
+  .method.post { background: rgba(108,139,255,0.15); color: var(--accent); }
+  .method.get { background: rgba(74,222,128,0.15); color: var(--green); }
+  .endpoint-head code { font-size: 0.95rem; border: none; background: none; padding: 0; color: var(--text); }
+  .endpoint p.desc { color: var(--text-muted); font-size: 0.88rem; margin: 0 0 0.9rem; }
+
+  .callout {
+    border-left: 3px solid var(--yellow);
+    background: rgba(251, 191, 36, 0.08);
+    border-radius: 0 8px 8px 0;
+    padding: 0.85rem 1.1rem;
+    font-size: 0.87rem;
+    color: var(--text);
+  }
+  .callout.err {
+    border-left-color: var(--red);
+    background: rgba(248, 113, 113, 0.08);
+  }
+  .callout strong { color: var(--text); }
+
+  .limits li::marker { color: var(--red); }
+  .roadmap li::marker { color: var(--green); }
+
+  footer {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    padding-top: 1.25rem;
+  }
+
+  @media (max-width: 860px) {
+    .layout { flex-direction: column; }
+    nav.sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 2rem 1.25rem 4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="brand">DocuMind</div>
+    <div class="brand-sub">Developer Documentation</div>
+    <ul>
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#journey">User Journey</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#chunking">Chunking Strategies</a></li>
+      <li><a href="#api">API Reference</a></li>
+      <li><a href="#errors">Error Handling</a></li>
+      <li><a href="#setup">Setup &amp; Run</a></li>
+      <li><a href="#config">Configuration</a></li>
+      <li><a href="#structure">Project Structure</a></li>
+      <li><a href="#limitations">Known Limitations</a></li>
+      <li><a href="#roadmap">Roadmap</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <section id="overview">
+      <h1>DocuMind</h1>
+      <p class="tagline">Retrieval-Augmented Generation for documents. Upload a PDF, ask questions, get answers with citations.</p>
+      <div class="badges">
+        <span class="badge">FastAPI + Pydantic</span>
+        <span class="badge">Gemini 1.5 Flash</span>
+        <span class="badge">ChromaDB</span>
+        <span class="badge">React 18 + Vite</span>
+        <span class="badge">Docker Compose</span>
+      </div>
+      <p>
+        DocuMind demonstrates core AI Architect competencies — embeddings, vector search, prompt chaining, and
+        source attribution in LLM responses. It's built on a reusable GenAI scaffold
+        (<code>genai-template-main</code>): FastAPI backend wired to Google Gemini via LangChain, a local ChromaDB
+        vector store, and a React + Vite frontend.
+      </p>
+    </section>
+
+    <section id="features">
+      <h2>App Features</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <div class="icon">📄</div>
+          <h4>PDF Upload &amp; Ingestion</h4>
+          <p>Drag-and-drop or click-to-browse. Parsed via pypdf, chunked, embedded, and stored per named collection.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🧩</div>
+          <h4>Configurable Chunking</h4>
+          <p>Fixed-size or recursive (paragraph → sentence → token) strategy, chosen per upload with tunable size/overlap.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🔎</div>
+          <h4>Semantic Search</h4>
+          <p>Gemini <code>text-embedding-004</code> embeddings + ChromaDB nearest-neighbor retrieval — finds relevant chunks by meaning, not keywords.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">💬</div>
+          <h4>Grounded Q&amp;A</h4>
+          <p>Retrieved chunks are fed to Gemini as context; the model is instructed to answer only from that context.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">📌</div>
+          <h4>Source Citations</h4>
+          <p>Every answer includes exact quoted chunks with source filename and page number — verify claims, don't just trust them.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🗂️</div>
+          <h4>Multi-Collection Support</h4>
+          <p>Documents are grouped by named collection; <code>GET /collections</code> lists everything ingested so far.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">⚡</div>
+          <h4>Timing Transparency</h4>
+          <p>Every answer reports retrieval time and generation time separately, in milliseconds.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🛡️</div>
+          <h4>Structured Error Handling</h4>
+          <p>Typed exceptions (<code>ValidationError</code>, <code>GeminiError</code>, <code>ChromaError</code>) map to a consistent error envelope — no raw stack traces leak to the client.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="journey">
+      <h2>User Journey</h2>
+      <div class="journey">
+        <div class="step">
+          <div class="marker"><div class="dot">1</div><div class="line"></div></div>
+          <div class="body">
+            <h4>Land on an empty state</h4>
+            <p>User opens the app. No documents ingested yet — the main panel shows an empty state with feature pills (semantic search, citations, two chunking strategies) and a prompt to upload a PDF.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">2</div><div class="line"></div></div>
+          <div class="body">
+            <h4>Upload a PDF</h4>
+            <p>User names a collection, picks a chunking strategy (recursive by default), then drags a PDF onto the drop zone or clicks to browse.</p>
+            <span class="meta">POST /upload</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">3</div><div class="line"></div></div>
+          <div class="body">
+            <h4>See the ingestion summary</h4>
+            <p>On success, a green summary card appears: filename(s) ingested, chunk count, and approximate token count. The chat interface and citation panel unlock.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">4</div><div class="line"></div></div>
+          <div class="body">
+            <h4>Ask a question</h4>
+            <p>User types a question about the document (Enter to submit, Shift+Enter for a newline), optionally adjusting top-K result count.</p>
+            <span class="meta">POST /ask</span>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">5</div><div class="line"></div></div>
+          <div class="body">
+            <h4>Read the grounded answer</h4>
+            <p>The answer streams into a Q/A bubble pair, tagged with retrieval and generation timings.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">6</div><div class="line"></div></div>
+          <div class="body">
+            <h4>Verify via citations</h4>
+            <p>Below the answer, each cited chunk is shown as a quote card with source filename and page number — the user can check the model's claim against the original text.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="marker"><div class="dot">7</div></div>
+          <div class="body">
+            <h4>Ask follow-ups</h4>
+            <p>Each new question prepends to the history, building a running Q&amp;A + citations log for the session (in-memory — resets on a new upload).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <h2>Architecture</h2>
+      <div class="arch">
+        <div class="arch-box">
+          <div class="label">Frontend — React + Vite</div>
+          <div class="items">FileUpload · ChatBox · CitationPanel — axios client with error unwrapping</div>
+        </div>
+        <div class="arch-arrow">↕ HTTP / REST, CORS-restricted to FRONTEND_PORT</div>
+        <div class="arch-box">
+          <div class="label">FastAPI Backend</div>
+          <div class="items">POST /upload · POST /ask · GET /collections · GET /health</div>
+        </div>
+        <div class="arch-arrow">↕</div>
+        <div class="arch-box">
+          <div class="label">PDF Loader (app/document_loader.py)</div>
+          <div class="items">pypdf extraction → fixed-size or recursive chunking</div>
+        </div>
+        <div class="arch-arrow">↕</div>
+        <div class="arch-box">
+          <div class="label">RAG Pipeline (app/rag.py)</div>
+          <div class="items">embed via gemini_client → store/query via chroma_db → generate via gemini_client</div>
+        </div>
+        <div class="arch-arrow">↕</div>
+        <div class="arch-box">
+          <div class="label">Gemini API + ChromaDB</div>
+          <div class="items">gemini-1.5-flash generation, text-embedding-004 embeddings · persistent local vector store</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="chunking">
+      <h2>Chunking Strategies</h2>
+      <table>
+        <tr><th>Strategy</th><th>How it works</th><th>Pros</th><th>Cons</th></tr>
+        <tr>
+          <td><code>fixed</code></td>
+          <td>Splits token stream into fixed-size windows with constant overlap</td>
+          <td>Predictable, fast, uniform</td>
+          <td>May cut mid-sentence, ignores structure</td>
+        </tr>
+        <tr>
+          <td><code>recursive</code> (default)</td>
+          <td>Splits on paragraph boundaries, accumulating until <code>chunk_size</code> is exceeded</td>
+          <td>Preserves semantic structure</td>
+          <td>Slightly slower, variable chunk sizes</td>
+        </tr>
+      </table>
+      <p style="margin-top:0.9rem; color: var(--text-muted); font-size: 0.88rem;">
+        Configurable per upload (<code>chunking_strategy</code>, <code>chunk_size</code>, <code>chunk_overlap</code>
+        form fields) or via <code>.env</code> defaults (<code>CHUNKING_STRATEGY=recursive</code>,
+        <code>CHUNK_SIZE=512</code>, <code>CHUNK_OVERLAP=50</code>).
+      </p>
+    </section>
+
+    <section id="api">
+      <h2>API Reference</h2>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/upload</code></div>
+        <p class="desc">Upload a PDF (multipart form) and ingest it into a ChromaDB collection.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.5rem;">Form fields: <code>file</code> (required), <code>collection_name</code> (default <code>documents</code>), <code>chunking_strategy</code>, <code>chunk_size</code>, <code>chunk_overlap</code></p>
+        <pre><code>// 200 response
+{
+  "collection": "my_docs",
+  "chunks": 42,
+  "documents": ["doc1.pdf"],
+  "total_tokens": 12543
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/ask</code></div>
+        <p class="desc">Ask a question over an uploaded collection.</p>
+        <pre><code>// request
+{
+  "query": "What is RAG?",
+  "collection_name": "my_docs",
+  "top_k": 3,
+  "temperature": 0.7
+}
+
+// 200 response
+{
+  "answer": "RAG (Retrieval-Augmented Generation) is...",
+  "cited_chunks": [
+    { "text": "RAG improves LLM accuracy by...", "source": "doc1.pdf", "page": 3, "chunk_id": "doc1_chunk_5" }
+  ],
+  "retrieval_time_ms": 145,
+  "generation_time_ms": 892
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method get">GET</span><code>/collections</code></div>
+        <p class="desc">List all document collections ingested so far.</p>
+        <pre><code>{ "collections": ["my_docs", "research_papers"] }</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method get">GET</span><code>/health</code></div>
+        <p class="desc">Liveness/readiness check — polled by the Docker healthcheck.</p>
+        <pre><code>{ "status": "healthy", "version": "0.1.0", "environment": "development" }</code></pre>
+      </div>
+
+      <p style="font-size:0.85rem; color:var(--text-muted);">Interactive docs (Swagger UI): <code>GET /docs</code> · OpenAPI schema: <code>GET /openapi.json</code></p>
+    </section>
+
+    <section id="errors">
+      <h2>Error Handling</h2>
+      <p>Success responses return their Pydantic schema directly — no wrapper. Errors always use the <code>ApiResponse</code> envelope, built only inside <code>main.py</code>'s two exception handlers.</p>
+
+      <div class="callout err" style="margin-bottom:0.9rem;">
+        <strong>APIException subclass → HTTP 400</strong> — raised deliberately from route code (bad file type, empty PDF, embedding/Chroma failure). Message surfaces to the client.
+        <pre style="margin-top:0.6rem;"><code>{
+  "success": false,
+  "error": "Only PDF files are supported.",
+  "metadata": { "environment": "development", "code": "VALIDATION_ERROR" }
+}</code></pre>
+      </div>
+
+      <div class="callout">
+        <strong>Unhandled exception → HTTP 500</strong> — logged server-side with full traceback (<code>exc_info=exc</code>), but nothing is echoed to the client.
+        <pre style="margin-top:0.6rem;"><code>{
+  "success": false,
+  "error": "Internal server error",
+  "metadata": { "environment": "development" }
+}</code></pre>
+      </div>
+    </section>
+
+    <section id="setup">
+      <h2>Setup &amp; Run</h2>
+      <h3>Docker Compose (recommended)</h3>
+      <pre><code>cp .env.example .env
+# edit .env, set GEMINI_API_KEY
+
+docker-compose up</code></pre>
+      <p>Backend → <code>http://localhost:8000</code> · Frontend → <code>http://localhost:5173</code> · Swagger → <code>http://localhost:8000/docs</code></p>
+
+      <h3>Local development</h3>
+      <pre><code># backend
+python -m venv venv
+venv\Scripts\activate        # or: source venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+uvicorn app.main:app --reload
+
+# frontend
+cd frontend
+npm install
+npm run dev</code></pre>
+
+      <h3>Lint / format / pre-commit</h3>
+      <pre><code>pip install -r requirements-dev.txt
+pre-commit install
+cd frontend &amp;&amp; npm install &amp;&amp; cd ..
+
+ruff check . &amp;&amp; ruff format .          # backend
+npm run lint &amp;&amp; npm run format             # frontend, inside frontend/
+pre-commit run --all-files                # both</code></pre>
+    </section>
+
+    <section id="config">
+      <h2>Configuration</h2>
+      <table>
+        <tr><th>Variable</th><th>Default</th><th>Notes</th></tr>
+        <tr><td><code>GEMINI_API_KEY</code></td><td><em>required</em></td><td>App fails to start without it</td></tr>
+        <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-1.5-flash</code></td><td></td></tr>
+        <tr><td><code>EMBEDDING_MODEL</code></td><td><code>text-embedding-004</code></td><td></td></tr>
+        <tr><td><code>CHUNKING_STRATEGY</code></td><td><code>recursive</code></td><td><code>fixed</code> or <code>recursive</code></td></tr>
+        <tr><td><code>CHUNK_SIZE</code></td><td><code>512</code></td><td>tokens</td></tr>
+        <tr><td><code>CHUNK_OVERLAP</code></td><td><code>50</code></td><td>tokens</td></tr>
+        <tr><td><code>CHROMA_PERSIST_DIR</code></td><td><code>./chroma_data</code></td><td>mounted as a Docker volume</td></tr>
+        <tr><td><code>FRONTEND_PORT</code></td><td><code>5173</code></td><td>also drives backend CORS allow-list</td></tr>
+        <tr><td><code>BACKEND_PORT</code></td><td><code>8000</code></td><td>Compose port mapping only</td></tr>
+        <tr><td><code>ENVIRONMENT</code></td><td><code>development</code></td><td></td></tr>
+        <tr><td><code>LOG_LEVEL</code></td><td><code>INFO</code></td><td></td></tr>
+      </table>
+    </section>
+
+    <section id="structure">
+      <h2>Project Structure</h2>
+      <pre><code>app/
+  main.py              FastAPI app, CORS, routes, exception handlers
+  config.py            Env-driven settings (pydantic-settings)
+  llm.py               gemini_client singleton (generate / embed)
+  chromadb.py          chroma_db singleton (persistent client)
+  document_loader.py   PDFLoader — parsing + chunking (fixed/recursive)
+  rag.py               RAGPipeline — ingest, retrieve, generate
+  schemas.py           Request/response models
+  errors.py            APIException + GeminiError/ChromaError/ValidationError
+frontend/src/
+  App.jsx              Layout + state
+  components/          FileUpload, ChatBox, CitationPanel
+  api.js               Axios instance + error unwrapping
+docker/Dockerfile      Multi-stage build (backend + frontend targets)
+docker-compose.yml
+CLAUDE.md              Agent-facing guidance for this repo
+README.md</code></pre>
+    </section>
+
+    <section id="limitations">
+      <h2>Known Limitations</h2>
+      <ul class="limits">
+        <li>Single collection per query — no cross-collection search</li>
+        <li>No auth/authorization on any route</li>
+        <li>No PDF caching — re-parses on every upload</li>
+        <li>No rate limiting or input sanitization beyond Pydantic type validation</li>
+        <li><code>gemini_client</code> / <code>chroma_db</code> are module-level singletons — fine for a single-process dev server, reconsider for hot-reload-heavy multi-worker deployment</li>
+        <li>No automated test suite yet</li>
+      </ul>
+    </section>
+
+    <section id="roadmap">
+      <h2>Roadmap / Open Questions</h2>
+      <ul class="roadmap">
+        <li>Live smoke test — <code>docker-compose up</code> with a real <code>GEMINI_API_KEY</code>, upload a PDF, confirm citations render end to end (not yet done this session)</li>
+        <li>Decide on a test suite before calling this interview-ready</li>
+        <li>Evaluated and deferred: converting PDFs to Markdown via Microsoft's <code>markitdown</code> instead of raw <code>pypdf</code> extraction — better structure/table handling, but its single-blob output loses the clean per-page boundaries the citation feature relies on; revisit if table-heavy documents become a priority</li>
+        <li>Refresh <code>journal.md</code> — still narrates the pre-template-sync history</li>
+      </ul>
+    </section>
+
+    <footer>
+      DocuMind — RAG Document Q&amp;A · MIT License · Kandeepa Sundaram
+    </footer>
+  </main>
+</div>
+</body>
+</html>

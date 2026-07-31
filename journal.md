@@ -68,13 +68,31 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 ## Week 1 Build Milestones
 
 - [x] Project scaffold (copy from template)
-- [ ] PDF ingestion + chunking (fixed + recursive)
-- [ ] ChromaDB embedding + storage
-- [ ] /upload endpoint (multipart file)
-- [ ] /ask endpoint (retrieval + prompt + citations)
-- [ ] React UI (upload, chat, citations)
-- [ ] End-to-end testing
-- [ ] README + demo GIF
+- [x] PDF ingestion + chunking (fixed + recursive)
+- [x] ChromaDB embedding + storage
+- [x] /upload endpoint (multipart file)
+- [x] /ask endpoint (retrieval + prompt + citations)
+- [x] React UI (upload, chat, citations)
+- [ ] End-to-end testing (needs a live run with a real `GEMINI_API_KEY` — not done yet)
+- [x] README
+- [ ] Demo GIF
+
+---
+
+## Detours & Decisions Log
+
+### Template re-sync, then feature restore (2026-08-01)
+Pulled the latest changes from the upstream `genai-template-main` scaffold to pick up real fixes it had accumulated (Docker healthcheck was broken — `curl` missing from the image; `.dockerignore` sat in the wrong directory and was silently unused; CORS was hardcoded instead of deriving from `FRONTEND_PORT`) plus ruff/eslint/prettier/pre-commit tooling.
+
+The template's own last commit had also rewritten its example endpoints into a generic `/documents` + `/query` demo — pulling that in wholesale would have deleted DocuMind's actual PDF upload/chunking/citation functionality. Went through with the full sync anyway (deliberate call, confirmed twice given the blast radius), then immediately rebuilt `/upload`, `/ask`, `/collections`, `document_loader.py`, and `rag.py` back on top — but adapted to the template's newer conventions rather than a straight revert: unwrapped `response_model` success payloads (`ApiResponse` is error-only now), `APIException` subclasses instead of raw `HTTPException`.
+
+**Why go through the churn instead of just skipping the risky parts of the sync?** The Docker/CORS/tooling fixes were worth having, and doing the sync + restore properly means future template pulls are a smaller diff instead of a permanently diverged fork.
+
+### PDF → Markdown conversion — evaluated, deferred
+Considered swapping `pypdf` for Microsoft's `markitdown` (better table/header handling, cleaner text for chunking). Decided against it for now: `markitdown` concatenates a document into one markdown blob without reliable per-page markers, and DocuMind's citation feature depends on accurate `page` numbers per chunk. Revisit if table-heavy source documents become a real use case.
+
+### Developer doc added
+Added `ks_docs/documind_dev_doc.html` — a single-file HTML reference (features, user journey, architecture, full API reference, config table) for anyone (including future me) onboarding onto the codebase without re-reading `README.md` + `CLAUDE.md` + the source.
 
 ---
 
@@ -86,7 +104,7 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 - Basic LLM prompting (no fine-tuning)
 
 **Future ideas:**
-- Support for multiple filetypes (Markdown, DOCX, HTML)
+- Support for multiple filetypes (Markdown, DOCX, HTML) — possibly via `markitdown`, if per-page citation tracking can be preserved
 - Query refinement (ask Claude to improve question before search)
 - Hybrid search (keyword + semantic)
 - PDF metadata extraction (title, author, dates)
@@ -101,4 +119,4 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 
 ---
 
-*Last updated: 2026-06-20*
+*Last updated: 2026-08-01*
