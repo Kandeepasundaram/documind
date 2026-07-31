@@ -173,6 +173,7 @@ There is no test suite yet — `pre-commit run --all-files` covers lint + format
 ├── requirements-dev.txt          # ruff + pre-commit
 ├── pyproject.toml                # Ruff config
 ├── .pre-commit-config.yaml       # Pre-commit hooks (ruff + eslint/prettier)
+├── ks_docs/                      # Standalone HTML developer documentation
 ├── CLAUDE.md                     # Agent-facing guidance for this repo
 └── README.md
 ```
@@ -306,9 +307,10 @@ Unhandled exceptions are logged with full detail server-side (`logger.error(...,
 - `GeminiClient` and `ChromaDB` are module-level singletons — fine for a single-process dev server, reconsider for a hot-reload-heavy multi-worker deployment
 - No test suite
 
-## Project Journal
+## Documentation
 
-See [journal.md](journal.md) for build notes, decisions, and insights for LinkedIn posts.
+- [ks_docs/documind_dev_doc.html](ks_docs/documind_dev_doc.html) — single-file HTML reference: features, user journey, architecture, full API reference, config table. Open it directly in a browser.
+- [journal.md](journal.md) — build notes, decisions, detours, and insights for LinkedIn posts.
 
 ## License
 

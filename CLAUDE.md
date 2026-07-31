@@ -4,6 +4,8 @@ DocuMind is a RAG document Q&A app built on a cloneable GenAI scaffold (see [gen
 
 Upload a PDF → it's chunked (fixed-size or recursive, configurable) → embedded via Gemini → stored in ChromaDB. Ask a question → top-k chunks retrieved → Gemini answers grounded in that context → answer + exact source quotes (with page numbers) returned.
 
+For a fuller human-facing reference (feature list, user journey, full API examples), see `ks_docs/documind_dev_doc.html`.
+
 ## Where to add things
 
 - New routes → `app/main.py`.
