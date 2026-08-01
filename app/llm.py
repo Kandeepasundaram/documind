@@ -13,8 +13,10 @@ class GeminiClient:
 
     def __init__(self):
         genai.configure(api_key=settings.GEMINI_API_KEY)
-        self.llm = GoogleGenerativeAI(model=settings.GEMINI_MODEL)
-        self.embedder = GoogleGenerativeAIEmbeddings(model=settings.EMBEDDING_MODEL)
+        self.llm = GoogleGenerativeAI(model=settings.GEMINI_MODEL, google_api_key=settings.GEMINI_API_KEY)
+        self.embedder = GoogleGenerativeAIEmbeddings(
+            model=settings.EMBEDDING_MODEL, google_api_key=settings.GEMINI_API_KEY
+        )
         logger.info(f"GeminiClient initialized: model={settings.GEMINI_MODEL}, embedding={settings.EMBEDDING_MODEL}")
 
     def get_llm(self):

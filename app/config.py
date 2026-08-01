@@ -5,8 +5,8 @@ class Settings(BaseSettings):
     """Env-driven config — override with .env file."""
 
     GEMINI_API_KEY: str
-    GEMINI_MODEL: str = "gemini-1.5-flash"
-    EMBEDDING_MODEL: str = "text-embedding-004"
+    GEMINI_MODEL: str = "gemini-flash-latest"
+    EMBEDDING_MODEL: str = "models/gemini-embedding-001"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
     CHROMA_PERSIST_DIR: str = "./chroma_data"
@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     class Config:
         env_file = ".env"
         case_sensitive = True
+        extra = "ignore"
 
 
 settings = Settings()

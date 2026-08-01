@@ -73,7 +73,7 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 - [x] /upload endpoint (multipart file)
 - [x] /ask endpoint (retrieval + prompt + citations)
 - [x] React UI (upload, chat, citations)
-- [ ] End-to-end testing (needs a live run with a real `GEMINI_API_KEY` — not done yet)
+- [x] End-to-end testing (live run with real `GEMINI_API_KEY`, 2026-08-02)
 - [x] README
 - [ ] Demo GIF
 
@@ -90,6 +90,15 @@ The template's own last commit had also rewritten its example endpoints into a g
 
 ### PDF → Markdown conversion — evaluated, deferred
 Considered swapping `pypdf` for Microsoft's `markitdown` (better table/header handling, cleaner text for chunking). Decided against it for now: `markitdown` concatenates a document into one markdown blob without reliable per-page markers, and DocuMind's citation feature depends on accurate `page` numbers per chunk. Revisit if table-heavy source documents become a real use case.
+
+### First live end-to-end run — 4 real bugs found (2026-08-02)
+First run against a real `GEMINI_API_KEY` (never done before this point) surfaced bugs no amount of code review would've caught:
+- `Settings` forbade extra `.env` keys — crashed outside Docker on the Docker-only `BACKEND_PORT` var. Added `extra = "ignore"` in `config.py`.
+- `GoogleGenerativeAIEmbeddings`/`GoogleGenerativeAI` don't inherit the key from `genai.configure()` — silently fell through to Google Application Default Credentials and crashed with no creds configured. Now pass `google_api_key` explicitly in `llm.py`.
+- Default `EMBEDDING_MODEL` (`text-embedding-004`) is dead — 404 from the API.  Now `models/gemini-embedding-001`.
+- Default `GEMINI_MODEL` (`gemini-1.5-flash`) is dead; `gemini-2.5-flash` is gated off new API keys. Now `gemini-flash-latest`.
+
+Also hit two local-machine snags unrelated to the app: Python 3.13 has no numpy wheel compatible with chromadb/langchain's pin (needed 3.12), and Avast's TLS interception broke grpc's bundled CA roots (needed `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` pointed at a custom bundle). Neither needs an in-repo fix, just noted for next local run.
 
 ### Developer doc added
 Added `ks_docs/documind_dev_doc.html` — a single-file HTML reference (features, user journey, architecture, full API reference, config table) for anyone (including future me) onboarding onto the codebase without re-reading `README.md` + `CLAUDE.md` + the source.
