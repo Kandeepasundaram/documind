@@ -297,6 +297,188 @@ body {
   color: var(--accent);
 }
 
+.view-tabs {
+  display: flex;
+  gap: 0.5rem;
+}
+.view-tabs button {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.view-tabs button.active {
+  border-color: var(--accent);
+  color: var(--text);
+  background: rgba(108, 139, 255, 0.1);
+}
+
+.mindmap-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1;
+  min-height: 0;
+}
+.mindmap-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mindmap-toolbar h2 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+.refresh-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.4rem 0.9rem;
+  color: var(--text);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.refresh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.mindmap-canvas {
+  flex: 1;
+  min-height: 500px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.review-status {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.mindcastle-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.mindcastle-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.flashcard-review {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+}
+.flashcard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+.flashcard-header h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.due-count {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.15rem 0.6rem;
+}
+.flashcard-question {
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+}
+.flashcard-answer {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  border-left: 3px solid var(--accent2);
+  padding-left: 0.75rem;
+  margin-bottom: 1rem;
+}
+.reveal-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.grade-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+.grade-buttons button {
+  flex: 1;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: #fff;
+}
+.grade-again {
+  background: var(--red);
+}
+.grade-hard {
+  background: #f59e0b;
+}
+.grade-good {
+  background: var(--accent);
+}
+.grade-easy {
+  background: var(--green);
+}
+
+.rooms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.room-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+}
+.room-card summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.room-description {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  margin: 0.5rem 0 0.75rem;
+}
+.loci-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.loci-list li {
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.image-association {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 .citations-panel {
   display: flex;
   flex-direction: column;

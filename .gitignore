@@ -35,6 +35,7 @@ dist/
 .DS_Store
 
 chroma_data/
+data/
 *.log
 .pytest_cache/
 .coverage

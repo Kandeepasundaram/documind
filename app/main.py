@@ -9,7 +9,9 @@ from fastapi.responses import JSONResponse
 from app.chromadb import chroma_db
 from app.config import settings
 from app.document_loader import PDFLoader
-from app.errors import APIException, ChromaError, ValidationError
+from app.errors import APIException, ChromaError, NotFoundError, ValidationError
+from app.mindcastle import MindCastleService, review_flashcard
+from app.mindmap import MindmapService
 from app.rag import RAGPipeline
 from app.schemas import (
     ApiResponse,
@@ -17,7 +19,17 @@ from app.schemas import (
     AskResponse,
     CitedChunk,
     CollectionsResponse,
+    DueFlashcardsResponse,
+    Flashcard,
     HealthResponse,
+    MindCastleResponse,
+    MindmapEdge,
+    MindmapGrowRequest,
+    MindmapGrowResponse,
+    MindmapNode,
+    MindmapResponse,
+    ReviewFlashcardRequest,
+    ReviewFlashcardResponse,
     UploadResponse,
 )
 
@@ -103,6 +115,70 @@ async def list_collections():
         raise ChromaError(f"Failed to list collections: {e}") from e
 
     return CollectionsResponse(collections=names)
+
+
+@app.get("/mindmap/{collection_name}", response_model=MindmapResponse)
+async def get_mindmap(collection_name: str):
+    """Get the concept mindmap for a collection, generating it from the document on first access."""
+    service = MindmapService(collection_name)
+    graph = service.get_graph() if service.has_graph() else service.generate_from_document()
+
+    return MindmapResponse(
+        collection=collection_name,
+        nodes=[MindmapNode(**n) for n in graph["nodes"]],
+        edges=[MindmapEdge(**e) for e in graph["edges"]],
+        node_count=len(graph["nodes"]),
+        edge_count=len(graph["edges"]),
+    )
+
+
+@app.post("/mindmap/grow", response_model=MindmapGrowResponse)
+async def grow_mindmap(req: MindmapGrowRequest):
+    """Merge concepts from a question/answer pair into the collection's mindmap."""
+    service = MindmapService(req.collection_name)
+    delta = service.merge_from_qa(req.query, req.answer)
+    graph = service.get_graph()
+
+    return MindmapGrowResponse(
+        collection=req.collection_name,
+        new_nodes=[MindmapNode(**n) for n in delta["new_nodes"]],
+        new_edges=[MindmapEdge(**e) for e in delta["new_edges"]],
+        node_count=len(graph["nodes"]),
+        edge_count=len(graph["edges"]),
+    )
+
+
+@app.post("/mindcastle/{collection_name}/generate", response_model=MindCastleResponse)
+async def generate_mindcastle(collection_name: str):
+    """Generate (or regenerate) the memory-palace narrative and its flashcards for a collection."""
+    service = MindCastleService(collection_name)
+    palace = service.generate_palace()
+    return MindCastleResponse(**palace)
+
+
+@app.get("/mindcastle/{collection_name}", response_model=MindCastleResponse)
+async def get_mindcastle(collection_name: str):
+    """Get the previously generated memory palace for a collection."""
+    service = MindCastleService(collection_name)
+    palace = service.get_palace()
+    if not palace:
+        raise NotFoundError(f"No mind castle generated yet for collection '{collection_name}'")
+    return MindCastleResponse(**palace)
+
+
+@app.get("/mindcastle/{collection_name}/due", response_model=DueFlashcardsResponse)
+async def get_due_flashcards(collection_name: str, limit: int = 20):
+    """Get flashcards due for review in a collection."""
+    service = MindCastleService(collection_name)
+    due = service.get_due_flashcards(limit=limit)
+    return DueFlashcardsResponse(collection=collection_name, due=[Flashcard(**c) for c in due], count=len(due))
+
+
+@app.post("/mindcastle/flashcards/{flashcard_id}/review", response_model=ReviewFlashcardResponse)
+async def review_flashcard_route(flashcard_id: int, req: ReviewFlashcardRequest):
+    """Record a spaced-repetition review for a flashcard and get its next due date."""
+    card = review_flashcard(flashcard_id, req.quality)
+    return ReviewFlashcardResponse(flashcard=Flashcard(**card), next_due_date=card["due_date"])
 
 
 @app.exception_handler(APIException)

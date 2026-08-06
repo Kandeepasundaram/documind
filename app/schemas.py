@@ -48,3 +48,87 @@ class AskResponse(BaseModel):
 
 class CollectionsResponse(BaseModel):
     collections: list[str]
+
+
+class MindmapNode(BaseModel):
+    id: str
+    label: str
+    type: str
+    source: str
+
+
+class MindmapEdge(BaseModel):
+    source: str
+    target: str
+    relation: str
+
+
+class MindmapResponse(BaseModel):
+    collection: str
+    nodes: list[MindmapNode]
+    edges: list[MindmapEdge]
+    node_count: int
+    edge_count: int
+
+
+class MindmapGrowRequest(BaseModel):
+    collection_name: str = Field(..., min_length=1, max_length=100)
+    query: str = Field(..., min_length=1, max_length=1000)
+    answer: str = Field(..., min_length=1)
+
+
+class MindmapGrowResponse(BaseModel):
+    collection: str
+    new_nodes: list[MindmapNode]
+    new_edges: list[MindmapEdge]
+    node_count: int
+    edge_count: int
+
+
+class Locus(BaseModel):
+    locus_id: str
+    label: str
+    fact: str
+    image_association: str
+
+
+class Room(BaseModel):
+    room_id: str
+    name: str
+    description: str
+    loci: list[Locus]
+
+
+class MindCastleResponse(BaseModel):
+    collection: str
+    rooms: list[Room]
+    generated_at: str
+
+
+class Flashcard(BaseModel):
+    id: int
+    collection_name: str
+    room_id: str
+    locus_id: str
+    question: str
+    answer: str
+    ease_factor: float
+    interval_days: int
+    repetitions: int
+    due_date: str
+    last_reviewed_at: str | None
+
+
+class DueFlashcardsResponse(BaseModel):
+    collection: str
+    due: list[Flashcard]
+    count: int
+
+
+class ReviewFlashcardRequest(BaseModel):
+    quality: int = Field(..., ge=0, le=5)
+
+
+class ReviewFlashcardResponse(BaseModel):
+    flashcard: Flashcard
+    next_due_date: str

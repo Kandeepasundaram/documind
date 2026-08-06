@@ -21,5 +21,20 @@ class ChromaDB:
         """Get or create a collection."""
         return self.client.get_or_create_collection(name=name)
 
+    def sample_text(self, name: str, max_chars: int = 12000) -> str:
+        """Pull document text back out of a collection, spread across the whole document if it's large."""
+        result = self.get_collection(name).get(include=["documents"])
+        documents = result.get("documents") or []
+        if not documents:
+            return ""
+
+        combined = "\n\n".join(documents)
+        if len(combined) <= max_chars:
+            return combined
+
+        stride = max(len(documents) // 20, 1)
+        sampled = documents[::stride]
+        return "\n\n".join(sampled)[:max_chars]
+
 
 chroma_db = ChromaDB()

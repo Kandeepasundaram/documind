@@ -13,6 +13,7 @@ build
 .idea
 *.log
 chroma_data
+data
 .env.example
 README.md
 LICENSE

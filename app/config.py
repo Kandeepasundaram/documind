@@ -6,7 +6,6 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: str
     GEMINI_MODEL: str = "gemini-flash-latest"
-    EMBEDDING_MODEL: str = "models/gemini-embedding-001"
     ENVIRONMENT: str = "development"
     LOG_LEVEL: str = "INFO"
     CHROMA_PERSIST_DIR: str = "./chroma_data"
@@ -15,6 +14,16 @@ class Settings(BaseSettings):
     CHUNKING_STRATEGY: str = "recursive"
     CHUNK_SIZE: int = 512
     CHUNK_OVERLAP: int = 50
+
+    SQLITE_DB_PATH: str = "./data/documind.db"
+
+    SM2_INITIAL_EASE_FACTOR: float = 2.5
+    SM2_MIN_EASE_FACTOR: float = 1.3
+
+    MINDMAP_MAX_NODES_PER_MERGE: int = 8
+    MINDMAP_GRAPH_TEMPERATURE: float = 0.3
+
+    MINDCASTLE_ROOMS_COUNT: int = 5
 
     class Config:
         env_file = ".env"

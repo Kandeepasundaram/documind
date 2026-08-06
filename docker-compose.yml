@@ -11,6 +11,7 @@ services:
     env_file: .env
     volumes:
       - ./chroma_data:/app/chroma_data
+      - ./data:/app/data
     environment:
       - PYTHONUNBUFFERED=1
     healthcheck:

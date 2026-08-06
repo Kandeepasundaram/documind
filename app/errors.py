@@ -20,3 +20,18 @@ class GeminiError(APIException):
 class ChromaError(APIException):
     def __init__(self, message: str):
         super().__init__(message, "CHROMA_ERROR")
+
+
+class NotFoundError(APIException):
+    def __init__(self, message: str):
+        super().__init__(message, "NOT_FOUND_ERROR")
+
+
+class MindmapError(APIException):
+    def __init__(self, message: str):
+        super().__init__(message, "MINDMAP_ERROR")
+
+
+class MindCastleError(APIException):
+    def __init__(self, message: str):
+        super().__init__(message, "MINDCASTLE_ERROR")

@@ -7,7 +7,7 @@ DocuMind demonstrates core AI Architect competencies: embeddings, vector search,
 ## What It Does
 
 1. **Upload** → Parse PDF into chunks (configurable strategy)
-2. **Embed** → Convert chunks to vectors via Gemini embeddings
+2. **Embed** → Convert chunks to vectors via local MiniLM (ONNX, bundled with ChromaDB — no API quota)
 3. **Store** → Persist in ChromaDB for semantic search
 4. **Query** → User asks a question
 5. **Retrieve** → Find top-k relevant chunks
@@ -26,7 +26,8 @@ A: "RAG improves LLM accuracy by grounding responses in real documents...
 | Layer | Technology | Details |
 |-------|-----------|---------|
 | **Backend** | Python 3.11 | FastAPI, Pydantic |
-| **LLM** | Gemini 1.5 Flash | Generation + embeddings (free tier) |
+| **LLM** | Gemini 1.5 Flash | Answer generation (free tier) |
+| **Embeddings** | MiniLM (ONNX, local) | Bundled with ChromaDB, no API quota |
 | **Vector DB** | ChromaDB | Local persistent storage |
 | **PDF** | pypdf | Parsing and text extraction |
 | **Frontend** | React 18 + Vite | Single-page app |
@@ -270,7 +271,6 @@ Unhandled exceptions are logged with full detail server-side (`logger.error(...,
 
 **Optional:**
 - `GEMINI_MODEL` — Default: `gemini-1.5-flash`
-- `EMBEDDING_MODEL` — Default: `text-embedding-004`
 - `CHUNKING_STRATEGY` — `fixed` or `recursive` (default: `recursive`)
 - `CHUNK_SIZE` — Chunk size in tokens (default: `512`)
 - `CHUNK_OVERLAP` — Overlap in tokens (default: `50`)
@@ -291,7 +291,7 @@ Unhandled exceptions are logged with full detail server-side (`logger.error(...,
 ## What This Demonstrates
 
 **For AI Architect interviews:**
-- ✅ Embeddings: Using Gemini's text-embedding-004
+- ✅ Embeddings: Local MiniLM (ONNX) via ChromaDB, avoids external API quota limits
 - ✅ Vector Search: ChromaDB semantic retrieval
 - ✅ Prompt Engineering: Context + question formatting
 - ✅ Error Handling: Structured exceptions, graceful fallbacks for malformed PDFs
