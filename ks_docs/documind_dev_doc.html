@@ -335,11 +335,12 @@
   <main>
     <section id="overview">
       <h1>DocuMind</h1>
-      <p class="tagline">Retrieval-Augmented Generation for documents. Upload a PDF, ask questions, get answers with citations.</p>
+      <p class="tagline">Retrieval-Augmented Generation for documents. Upload a PDF, ask questions, get answers with citations — plus a concept mindmap and a memory-palace flashcard system built from the same document.</p>
       <div class="badges">
         <span class="badge">FastAPI + Pydantic</span>
-        <span class="badge">Gemini 1.5 Flash</span>
+        <span class="badge">Gemini Flash</span>
         <span class="badge">ChromaDB</span>
+        <span class="badge">SQLite + SM-2</span>
         <span class="badge">React 18 + Vite</span>
         <span class="badge">Docker Compose</span>
       </div>
@@ -392,7 +393,17 @@
         <div class="feature-card">
           <div class="icon">🛡️</div>
           <h4>Structured Error Handling</h4>
-          <p>Typed exceptions (<code>ValidationError</code>, <code>GeminiError</code>, <code>ChromaError</code>) map to a consistent error envelope — no raw stack traces leak to the client.</p>
+          <p>Typed exceptions (<code>ValidationError</code>, <code>GeminiError</code>, <code>ChromaError</code>, <code>NotFoundError</code>, <code>MindmapError</code>, <code>MindCastleError</code>) map to a consistent error envelope — no raw stack traces leak to the client.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🧠</div>
+          <h4>Concept Mindmap</h4>
+          <p>Gemini extracts a concept graph from the uploaded document on first view, then grows it fire-and-forget after every chat answer — rendered as an interactive graph via <code>reactflow</code>.</p>
+        </div>
+        <div class="feature-card">
+          <div class="icon">🏰</div>
+          <h4>Mind Castle + Flashcards</h4>
+          <p>Generates a memory-palace narrative (rooms and loci) from the document, each locus paired with a flashcard; review them with a from-scratch SM-2 spaced-repetition scheduler.</p>
         </div>
       </div>
     </section>
@@ -464,7 +475,7 @@
         <div class="arch-arrow">↕ HTTP / REST, CORS-restricted to FRONTEND_PORT</div>
         <div class="arch-box">
           <div class="label">FastAPI Backend</div>
-          <div class="items">POST /upload · POST /ask · GET /collections · GET /health</div>
+          <div class="items">POST /upload · POST /ask · GET /collections · GET /health · GET/POST /mindmap/* · GET/POST /mindcastle/*</div>
         </div>
         <div class="arch-arrow">↕</div>
         <div class="arch-box">
@@ -473,13 +484,13 @@
         </div>
         <div class="arch-arrow">↕</div>
         <div class="arch-box">
-          <div class="label">RAG Pipeline (app/rag.py)</div>
-          <div class="items">embed via gemini_client → store/query via chroma_db → generate via gemini_client</div>
+          <div class="label">RAG Pipeline (app/rag.py) · Mindmap (app/mindmap.py) · Mind Castle (app/mindcastle.py)</div>
+          <div class="items">embed via gemini_client (local ONNX) → store/query via chroma_db → generate via gemini_client · mindmap/mindcastle extraction is Gemini JSON with repair-retry, persisted to sqlite via app/store.py</div>
         </div>
         <div class="arch-arrow">↕</div>
         <div class="arch-box">
-          <div class="label">Gemini API + ChromaDB</div>
-          <div class="items">gemini-1.5-flash generation, text-embedding-004 embeddings · persistent local vector store</div>
+          <div class="label">Gemini API + ChromaDB + SQLite</div>
+          <div class="items">gemini-flash-latest generation · local ONNX MiniLM embeddings (no API quota used) · persistent local vector store · sqlite for mindmap graphs / palace rooms / flashcard state</div>
         </div>
       </div>
     </section>
@@ -558,6 +569,71 @@
         <pre><code>{ "status": "healthy", "version": "0.1.0", "environment": "development" }</code></pre>
       </div>
 
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method get">GET</span><code>/mindmap/{collection_name}</code></div>
+        <p class="desc">Get the concept mindmap for a collection. Generates it from the document on first access, then returns the persisted graph.</p>
+        <pre><code>// 200 response
+{
+  "collection": "my_docs",
+  "nodes": [{ "id": "n1", "label": "Retrieval-Augmented Generation", "type": "concept", "source": "doc1.pdf" }],
+  "edges": [{ "source": "n1", "target": "n2", "relation": "enables" }],
+  "node_count": 12,
+  "edge_count": 15
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindmap/grow</code></div>
+        <p class="desc">Merge concepts extracted from a question/answer pair into the collection's mindmap (deduped against existing nodes). Called fire-and-forget by the frontend after each chat answer.</p>
+        <pre><code>// request
+{ "collection_name": "my_docs", "query": "What is RAG?", "answer": "RAG combines retrieval with generation..." }
+
+// 200 response
+{
+  "collection": "my_docs",
+  "new_nodes": [{ "id": "n13", "label": "vector search", "type": "concept", "source": "chat" }],
+  "new_edges": [],
+  "node_count": 13,
+  "edge_count": 15
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindcastle/{collection_name}/generate</code></div>
+        <p class="desc">Generate (or regenerate) the memory-palace narrative — rooms and loci — and one flashcard per locus.</p>
+        <pre><code>// 200 response
+{
+  "collection": "my_docs",
+  "rooms": [{
+    "room_id": "r1", "name": "The Entrance Hall", "description": "...",
+    "loci": [{ "locus_id": "l1", "label": "the doorway", "fact": "RAG grounds answers in retrieved context", "image_association": "..." }]
+  }],
+  "generated_at": "2026-08-07T12:00:00Z"
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method get">GET</span><code>/mindcastle/{collection_name}</code></div>
+        <p class="desc">Get the previously generated memory palace. 404s (<code>NotFoundError</code>) if none has been generated yet.</p>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method get">GET</span><code>/mindcastle/{collection_name}/due</code></div>
+        <p class="desc">Get flashcards currently due for review, oldest-due first.</p>
+        <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:0.5rem;">Query param: <code>limit</code> (default 20)</p>
+        <pre><code>{ "collection": "my_docs", "due": [{ "id": 4, "question": "...", "answer": "...", "ease_factor": 2.5, "interval_days": 1, "repetitions": 0, "due_date": "2026-08-09", "last_reviewed_at": null }], "count": 1 }</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindcastle/flashcards/{flashcard_id}/review</code></div>
+        <p class="desc">Record a spaced-repetition review (SM-2) and get the card's next due date.</p>
+        <pre><code>// request
+{ "quality": 4 }
+
+// 200 response
+{ "flashcard": { "id": 4, "ease_factor": 2.6, "interval_days": 6, "repetitions": 1, "due_date": "2026-08-15", ... }, "next_due_date": "2026-08-15" }</code></pre>
+      </div>
+
       <p style="font-size:0.85rem; color:var(--text-muted);">Interactive docs (Swagger UI): <code>GET /docs</code> · OpenAPI schema: <code>GET /openapi.json</code></p>
     </section>
 
@@ -621,17 +697,25 @@ pre-commit run --all-files                # both</code></pre>
       <table>
         <tr><th>Variable</th><th>Default</th><th>Notes</th></tr>
         <tr><td><code>GEMINI_API_KEY</code></td><td><em>required</em></td><td>App fails to start without it</td></tr>
-        <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-1.5-flash</code></td><td></td></tr>
-        <tr><td><code>EMBEDDING_MODEL</code></td><td><code>text-embedding-004</code></td><td></td></tr>
+        <tr><td><code>GEMINI_MODEL</code></td><td><code>gemini-flash-latest</code></td><td>generation only — embeddings are local, see below</td></tr>
         <tr><td><code>CHUNKING_STRATEGY</code></td><td><code>recursive</code></td><td><code>fixed</code> or <code>recursive</code></td></tr>
         <tr><td><code>CHUNK_SIZE</code></td><td><code>512</code></td><td>tokens</td></tr>
         <tr><td><code>CHUNK_OVERLAP</code></td><td><code>50</code></td><td>tokens</td></tr>
         <tr><td><code>CHROMA_PERSIST_DIR</code></td><td><code>./chroma_data</code></td><td>mounted as a Docker volume</td></tr>
+        <tr><td><code>SQLITE_DB_PATH</code></td><td><code>./data/documind.db</code></td><td>mindmap graphs, palace rooms, flashcard state — mounted as a Docker volume</td></tr>
         <tr><td><code>FRONTEND_PORT</code></td><td><code>5173</code></td><td>also drives backend CORS allow-list</td></tr>
         <tr><td><code>BACKEND_PORT</code></td><td><code>8000</code></td><td>Compose port mapping only</td></tr>
         <tr><td><code>ENVIRONMENT</code></td><td><code>development</code></td><td></td></tr>
         <tr><td><code>LOG_LEVEL</code></td><td><code>INFO</code></td><td></td></tr>
+        <tr><td><code>SM2_INITIAL_EASE_FACTOR</code></td><td><code>2.5</code></td><td>SM-2 spaced-repetition starting ease</td></tr>
+        <tr><td><code>SM2_MIN_EASE_FACTOR</code></td><td><code>1.3</code></td><td>SM-2 ease floor</td></tr>
+        <tr><td><code>MINDMAP_MAX_NODES_PER_MERGE</code></td><td><code>8</code></td><td>cap on new nodes per <code>/mindmap/grow</code> call</td></tr>
+        <tr><td><code>MINDMAP_GRAPH_TEMPERATURE</code></td><td><code>0.3</code></td><td>Gemini temperature for concept extraction</td></tr>
+        <tr><td><code>MINDCASTLE_ROOMS_COUNT</code></td><td><code>5</code></td><td>rooms generated per memory palace</td></tr>
       </table>
+      <p style="margin-top:0.9rem; color: var(--text-muted); font-size: 0.88rem;">
+        Embeddings run locally via chromadb's bundled ONNX MiniLM model (<code>app/llm.py</code>'s <code>LocalEmbedder</code>) — no Gemini embedding calls, no quota usage. <code>gemini_client.get_embedder()</code> still returns the same interface (<code>embed_query</code>/<code>embed_documents</code>) so callers didn't change.
+      </p>
     </section>
 
     <section id="structure">
@@ -639,18 +723,24 @@ pre-commit run --all-files                # both</code></pre>
       <pre><code>app/
   main.py              FastAPI app, CORS, routes, exception handlers
   config.py            Env-driven settings (pydantic-settings)
-  llm.py               gemini_client singleton (generate / embed)
+  llm.py               gemini_client singleton (generate / embed via local ONNX)
   chromadb.py          chroma_db singleton (persistent client)
   document_loader.py   PDFLoader — parsing + chunking (fixed/recursive)
   rag.py               RAGPipeline — ingest, retrieve, generate
+  mindmap.py           MindmapService — Gemini concept extraction, merge/dedup
+  mindcastle.py        MindCastleService, review_flashcard — palace + SM-2
+  store.py             sqlite persistence for mindmap/palace/flashcard state
   schemas.py           Request/response models
-  errors.py            APIException + GeminiError/ChromaError/ValidationError
+  errors.py            APIException + ValidationError/GeminiError/ChromaError/
+                       NotFoundError/MindmapError/MindCastleError
 frontend/src/
   App.jsx              Layout + state
-  components/          FileUpload, ChatBox, CitationPanel
+  components/          FileUpload, ChatBox, CitationPanel,
+                       MindmapView, MindCastleView, FlashcardReview
+  utils/graphLayout.js Mindmap node layout for reactflow
   api.js               Axios instance + error unwrapping
 docker/Dockerfile      Multi-stage build (backend + frontend targets)
-docker-compose.yml
+docker-compose.yml     chroma_data + sqlite data volumes
 CLAUDE.md              Agent-facing guidance for this repo
 README.md</code></pre>
     </section>
@@ -670,10 +760,9 @@ README.md</code></pre>
     <section id="roadmap">
       <h2>Roadmap / Open Questions</h2>
       <ul class="roadmap">
-        <li>Live smoke test — <code>docker-compose up</code> with a real <code>GEMINI_API_KEY</code>, upload a PDF, confirm citations render end to end (not yet done this session)</li>
-        <li>Decide on a test suite before calling this interview-ready</li>
+        <li>Decide on a test suite before calling this interview-ready — still none</li>
         <li>Evaluated and deferred: converting PDFs to Markdown via Microsoft's <code>markitdown</code> instead of raw <code>pypdf</code> extraction — better structure/table handling, but its single-blob output loses the clean per-page boundaries the citation feature relies on; revisit if table-heavy documents become a priority</li>
-        <li>Refresh <code>journal.md</code> — still narrates the pre-template-sync history</li>
+        <li>Demo GIF for README — still not recorded</li>
       </ul>
     </section>
 

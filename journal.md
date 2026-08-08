@@ -75,7 +75,11 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 - [x] React UI (upload, chat, citations)
 - [x] End-to-end testing (live run with real `GEMINI_API_KEY`, 2026-08-02)
 - [x] README
+- [x] Mindmap feature (concept graph, grows from chat) — 2026-08-07
+- [x] Mind Castle feature (memory palace + SM-2 flashcards) — 2026-08-07
+- [x] Uvicorn access-log filter for `/health` polling noise — 2026-08-09
 - [ ] Demo GIF
+- [ ] Test suite
 
 ---
 
@@ -103,6 +107,17 @@ Also hit two local-machine snags unrelated to the app: Python 3.13 has no numpy 
 ### Developer doc added
 Added `ks_docs/documind_dev_doc.html` — a single-file HTML reference (features, user journey, architecture, full API reference, config table) for anyone (including future me) onboarding onto the codebase without re-reading `README.md` + `CLAUDE.md` + the source.
 
+### Mindmap + Mind Castle features added (2026-08-07)
+Two knowledge-helper features on top of the core RAG Q&A:
+- **Mindmap**: Gemini extracts a concept graph from the uploaded document, rendered via `reactflow`; grows fire-and-forget after each chat answer as new concepts surface.
+- **Mind Castle**: a memory-palace generator — Gemini builds rooms/loci from the document, paired with a from-scratch SM-2 spaced-repetition flashcard system for review.
+- New `app/store.py` for sqlite persistence (graphs, rooms, flashcard/review state) — first non-ChromaDB storage in the app.
+- Gemini JSON extraction wrapped with a repair-retry (model output isn't always valid JSON on the first pass) and dedup-on-merge so repeated growth calls don't duplicate nodes.
+- Also switched embeddings from Gemini API to a bundled ONNX MiniLM model running locally — cuts embedding calls out of the Gemini quota entirely.
+
+### Health-check log noise filtered (2026-08-09)
+Docker healthcheck polls `/health` every few seconds; uvicorn's access log was logging each one at INFO, drowning real request logs. Added a `logging.Filter` on the `uvicorn.access` logger (`app/logging.py`) that drops any record containing `/health`. Other routes still log normally.
+
 ---
 
 ## Known Limitations & Future Enhancements
@@ -128,4 +143,4 @@ Added `ks_docs/documind_dev_doc.html` — a single-file HTML reference (features
 
 ---
 
-*Last updated: 2026-08-01*
+*Last updated: 2026-08-09*
