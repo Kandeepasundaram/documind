@@ -10,7 +10,7 @@ from app.chromadb import chroma_db
 from app.config import settings
 from app.document_loader import PDFLoader
 from app.errors import APIException, ChromaError, NotFoundError, ValidationError
-from app.mindcastle import MindCastleService, review_flashcard
+from app.mindcastle import MindCastleService, migrate_legacy_mindcastle_palace, review_flashcard
 from app.mindmap import MindmapService
 from app.rag import RAGPipeline
 from app.schemas import (
@@ -22,12 +22,17 @@ from app.schemas import (
     DueFlashcardsResponse,
     Flashcard,
     HealthResponse,
+    MindCastleResolveResponse,
     MindCastleResponse,
+    MindCastleScanRequest,
+    MindCastleScanResponse,
     MindmapEdge,
     MindmapGrowRequest,
     MindmapGrowResponse,
     MindmapNode,
     MindmapResponse,
+    ResolveExistingRoomRequest,
+    ResolveNewRoomRequest,
     ReviewFlashcardRequest,
     ReviewFlashcardResponse,
     UploadResponse,
@@ -44,6 +49,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.on_event("startup")
+async def on_startup():
+    migrate_legacy_mindcastle_palace()
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -154,6 +164,31 @@ async def generate_mindcastle(collection_name: str):
     service = MindCastleService(collection_name)
     palace = service.generate_palace()
     return MindCastleResponse(**palace)
+
+
+@app.post("/mindcastle/{collection_name}/scan", response_model=MindCastleScanResponse)
+async def scan_mindcastle(collection_name: str, req: MindCastleScanRequest):
+    """Scan a newly-uploaded document's chunks and place facts into the collection's existing mind-castle
+    rooms; facts that don't fit any existing room are returned unplaced for the user to resolve."""
+    service = MindCastleService(collection_name)
+    result = service.scan_and_place(req.source_documents)
+    return MindCastleScanResponse(**result)
+
+
+@app.post("/mindcastle/{collection_name}/resolve/existing-room", response_model=MindCastleResolveResponse)
+async def resolve_to_existing_room(collection_name: str, req: ResolveExistingRoomRequest):
+    """Add a user-confirmed unplaced item into an existing room."""
+    service = MindCastleService(collection_name)
+    result = service.add_to_existing_room(req.room_id, req.label, req.fact, req.image_association)
+    return MindCastleResolveResponse(**result)
+
+
+@app.post("/mindcastle/{collection_name}/resolve/new-room", response_model=MindCastleResolveResponse)
+async def resolve_to_new_room(collection_name: str, req: ResolveNewRoomRequest):
+    """Add a user-confirmed unplaced item into a brand-new room created on the spot."""
+    service = MindCastleService(collection_name)
+    result = service.add_to_new_room(req.name, req.description, req.label, req.fact, req.image_association)
+    return MindCastleResolveResponse(**result)
 
 
 @app.get("/mindcastle/{collection_name}", response_model=MindCastleResponse)

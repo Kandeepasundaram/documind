@@ -405,6 +405,11 @@
           <h4>Mind Castle + Flashcards</h4>
           <p>Generates a memory-palace narrative (rooms and loci) from the document, each locus paired with a flashcard; review them with a from-scratch SM-2 spaced-repetition scheduler.</p>
         </div>
+        <div class="feature-card">
+          <div class="icon">🔬</div>
+          <h4>Scan New PDFs Into Existing Rooms</h4>
+          <p>Upload a second document into a collection that already has a castle, then scan it — Gemini places each new fact into an existing room by theme; anything that doesn't fit is staged for you to route by hand into an existing or brand-new room. Existing loci and flashcard review progress are never touched.</p>
+        </div>
       </div>
     </section>
 
@@ -613,6 +618,42 @@
       </div>
 
       <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindcastle/{collection_name}/scan</code></div>
+        <p class="desc">Scan a specific already-uploaded document's chunks and place its facts into this collection's existing rooms. Facts Gemini can't confidently match to an existing room come back unplaced, unpersisted, for the caller to resolve.</p>
+        <pre><code>// request
+{ "source_documents": ["second-doc.pdf"] }
+
+// 200 response
+{
+  "collection": "my_docs",
+  "rooms": [ /* full current room list, including anything newly placed */ ],
+  "placed_count": 3,
+  "unplaced": [{
+    "label": "the side table", "fact": "...", "image_association": "...",
+    "suggested_room_name": "The Annex", "suggested_room_description": "..."
+  }],
+  "generated_at": "2026-08-09T12:00:00Z"
+}</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindcastle/{collection_name}/resolve/existing-room</code></div>
+        <p class="desc">Place a user-confirmed unplaced item into an existing room (from a scan's <code>unplaced</code> list).</p>
+        <pre><code>// request
+{ "room_id": "r1", "label": "the side table", "fact": "...", "image_association": "..." }
+
+// 200 response
+{ "collection": "my_docs", "room": { "room_id": "r1", "name": "...", "description": "...", "loci": [ /* now includes the new locus */ ] }, "locus": { "locus_id": "the-side-table", "label": "...", "fact": "...", "image_association": "..." } }</code></pre>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-head"><span class="method post">POST</span><code>/mindcastle/{collection_name}/resolve/new-room</code></div>
+        <p class="desc">Create a brand-new room on the spot and place an unplaced item into it.</p>
+        <pre><code>// request
+{ "name": "The Annex", "description": "...", "label": "the side table", "fact": "...", "image_association": "..." }</code></pre>
+      </div>
+
+      <div class="endpoint">
         <div class="endpoint-head"><span class="method get">GET</span><code>/mindcastle/{collection_name}</code></div>
         <p class="desc">Get the previously generated memory palace. 404s (<code>NotFoundError</code>) if none has been generated yet.</p>
       </div>
@@ -712,6 +753,7 @@ pre-commit run --all-files                # both</code></pre>
         <tr><td><code>MINDMAP_MAX_NODES_PER_MERGE</code></td><td><code>8</code></td><td>cap on new nodes per <code>/mindmap/grow</code> call</td></tr>
         <tr><td><code>MINDMAP_GRAPH_TEMPERATURE</code></td><td><code>0.3</code></td><td>Gemini temperature for concept extraction</td></tr>
         <tr><td><code>MINDCASTLE_ROOMS_COUNT</code></td><td><code>5</code></td><td>rooms generated per memory palace</td></tr>
+        <tr><td><code>MINDCASTLE_SCAN_MAX_ITEMS</code></td><td><code>12</code></td><td>cap on facts extracted per <code>/mindcastle/{collection}/scan</code> call</td></tr>
       </table>
       <p style="margin-top:0.9rem; color: var(--text-muted); font-size: 0.88rem;">
         Embeddings run locally via chromadb's bundled ONNX MiniLM model (<code>app/llm.py</code>'s <code>LocalEmbedder</code>) — no Gemini embedding calls, no quota usage. <code>gemini_client.get_embedder()</code> still returns the same interface (<code>embed_query</code>/<code>embed_documents</code>) so callers didn't change.
@@ -728,15 +770,17 @@ pre-commit run --all-files                # both</code></pre>
   document_loader.py   PDFLoader — parsing + chunking (fixed/recursive)
   rag.py               RAGPipeline — ingest, retrieve, generate
   mindmap.py           MindmapService — Gemini concept extraction, merge/dedup
-  mindcastle.py        MindCastleService, review_flashcard — palace + SM-2
-  store.py             sqlite persistence for mindmap/palace/flashcard state
+  mindcastle.py        MindCastleService, review_flashcard, migrate_legacy_mindcastle_palace —
+                       palace + SM-2 + scan-into-existing-rooms
+  store.py             sqlite persistence — mindmap_nodes/edges, mindcastle_rooms/loci (row-per-
+                       room/locus, incremental-write friendly), flashcards, review_log
   schemas.py           Request/response models
   errors.py            APIException + ValidationError/GeminiError/ChromaError/
                        NotFoundError/MindmapError/MindCastleError
 frontend/src/
   App.jsx              Layout + state
   components/          FileUpload, ChatBox, CitationPanel,
-                       MindmapView, MindCastleView, FlashcardReview
+                       MindmapView, MindCastleView, MindCastleScanReview, FlashcardReview
   utils/graphLayout.js Mindmap node layout for reactflow
   api.js               Axios instance + error unwrapping
 docker/Dockerfile      Multi-stage build (backend + frontend targets)

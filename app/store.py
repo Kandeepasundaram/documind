@@ -36,6 +36,30 @@ CREATE TABLE IF NOT EXISTS mindcastle_palace (
     updated_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS mindcastle_rooms (
+    room_id TEXT NOT NULL,
+    collection_name TEXT NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (collection_name, room_id)
+);
+
+CREATE TABLE IF NOT EXISTS mindcastle_loci (
+    locus_id TEXT NOT NULL,
+    collection_name TEXT NOT NULL,
+    room_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    label_normalized TEXT NOT NULL,
+    fact TEXT NOT NULL,
+    image_association TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'document',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (collection_name, room_id, locus_id)
+);
+CREATE INDEX IF NOT EXISTS idx_mindcastle_loci_label ON mindcastle_loci(collection_name, room_id, label_normalized);
+CREATE INDEX IF NOT EXISTS idx_mindcastle_loci_room ON mindcastle_loci(collection_name, room_id);
+
 CREATE TABLE IF NOT EXISTS flashcards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     collection_name TEXT NOT NULL,

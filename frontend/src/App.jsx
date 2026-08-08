@@ -73,7 +73,7 @@ function App() {
               )}
 
               {view === 'mindmap' && <MindmapView collection={collection} />}
-              {view === 'mindcastle' && <MindCastleView collection={collection} />}
+              {view === 'mindcastle' && <MindCastleView collection={collection} lastUpload={uploadInfo} />}
             </>
           ) : (
             <div className="empty-state">

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     MINDMAP_GRAPH_TEMPERATURE: float = 0.3
 
     MINDCASTLE_ROOMS_COUNT: int = 5
+    MINDCASTLE_SCAN_MAX_ITEMS: int = 12
 
     class Config:
         env_file = ".env"

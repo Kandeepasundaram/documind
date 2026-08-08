@@ -105,6 +105,47 @@ class MindCastleResponse(BaseModel):
     generated_at: str
 
 
+class UnplacedItem(BaseModel):
+    label: str
+    fact: str
+    image_association: str
+    suggested_room_name: str
+    suggested_room_description: str
+
+
+class MindCastleScanRequest(BaseModel):
+    source_documents: list[str] = Field(..., min_length=1)
+
+
+class MindCastleScanResponse(BaseModel):
+    collection: str
+    rooms: list[Room]
+    placed_count: int
+    unplaced: list[UnplacedItem]
+    generated_at: str
+
+
+class ResolveExistingRoomRequest(BaseModel):
+    room_id: str = Field(..., min_length=1)
+    label: str = Field(..., min_length=1, max_length=200)
+    fact: str = Field(..., min_length=1)
+    image_association: str = ""
+
+
+class ResolveNewRoomRequest(BaseModel):
+    name: str = Field(..., min_length=1, max_length=200)
+    description: str = ""
+    label: str = Field(..., min_length=1, max_length=200)
+    fact: str = Field(..., min_length=1)
+    image_association: str = ""
+
+
+class MindCastleResolveResponse(BaseModel):
+    collection: str
+    room: Room
+    locus: Locus
+
+
 class Flashcard(BaseModel):
     id: int
     collection_name: str

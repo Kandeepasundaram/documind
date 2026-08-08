@@ -443,6 +443,64 @@ body {
   background: var(--green);
 }
 
+.mindcastle-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scan-review {
+  background: var(--surface2);
+  border: 1px solid var(--accent2);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.scan-review h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.scan-review-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.scan-review-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.scan-review-actions select,
+.scan-review-actions input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  color: var(--text);
+  font-size: 0.82rem;
+}
+.scan-review-actions button {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.scan-review-or {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .rooms-list {
   display: flex;
   flex-direction: column;

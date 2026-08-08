@@ -36,5 +36,22 @@ class ChromaDB:
         sampled = documents[::stride]
         return "\n\n".join(sampled)[:max_chars]
 
+    def sample_text_for_sources(self, name: str, sources: list[str], max_chars: int = 12000) -> str:
+        """Like sample_text but restricted to chunks whose `source` metadata is in `sources`."""
+        if not sources:
+            return ""
+        result = self.get_collection(name).get(where={"source": {"$in": sources}}, include=["documents"])
+        documents = result.get("documents") or []
+        if not documents:
+            return ""
+
+        combined = "\n\n".join(documents)
+        if len(combined) <= max_chars:
+            return combined
+
+        stride = max(len(documents) // 20, 1)
+        sampled = documents[::stride]
+        return "\n\n".join(sampled)[:max_chars]
+
 
 chroma_db = ChromaDB()

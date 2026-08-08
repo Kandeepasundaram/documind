@@ -78,6 +78,7 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 - [x] Mindmap feature (concept graph, grows from chat) — 2026-08-07
 - [x] Mind Castle feature (memory palace + SM-2 flashcards) — 2026-08-07
 - [x] Uvicorn access-log filter for `/health` polling noise — 2026-08-09
+- [x] Mind Castle scan-into-existing-rooms (incremental, row-normalized storage) — 2026-08-09
 - [ ] Demo GIF
 - [ ] Test suite
 
@@ -118,6 +119,14 @@ Two knowledge-helper features on top of the core RAG Q&A:
 ### Health-check log noise filtered (2026-08-09)
 Docker healthcheck polls `/health` every few seconds; uvicorn's access log was logging each one at INFO, drowning real request logs. Added a `logging.Filter` on the `uvicorn.access` logger (`app/logging.py`) that drops any record containing `/health`. Other routes still log normally.
 
+### Mind Castle: scan a new PDF into existing rooms (2026-08-09)
+Mind Castle's only operation used to be full wipe-and-regenerate — uploading a second PDF into a collection meant either ignoring it entirely or nuking every room, locus, and all SM-2 review progress just to fold it in. Added an incremental path instead:
+- **Storage rewrite**: `mindcastle_palace`'s single JSON blob replaced with row-per-room / row-per-locus tables (`mindcastle_rooms`, `mindcastle_loci`), mirroring the pattern `mindmap_nodes`/`mindmap_edges` already used — that's what makes a true incremental insert possible instead of read-modify-write on a blob. Existing blob data auto-migrates into the new tables once, on backend startup, and is left in place afterward (untouched, just unused going forward).
+- **`POST /mindcastle/{collection}/scan`**: takes the filename(s) from a just-completed upload, samples only *that* document's chunks out of Chroma (new `sample_text_for_sources`, filtered by `metadata.source`), and asks Gemini to place each extracted fact into one of the collection's existing rooms by `room_id` — never trusting the LLM's room claim blindly, only accepting IDs that actually exist. Placed facts get their own new flashcard; nothing about existing loci/flashcards is touched, so SM-2 review history survives.
+- **Unplaced facts, staged for the user**: rather than silently dropping facts that don't fit any existing room, or silently inventing a room for them, they come back in the response unpersisted. New `POST /mindcastle/{collection}/resolve/existing-room` and `.../resolve/new-room` let the user manually route each one — pick a room from a dropdown, or type a name/description to spin up a brand-new room on the spot.
+- Frontend: a "Scan into castle" button appears in `MindCastleView` once a palace already exists and a PDF was just uploaded; a new `MindCastleScanReview` component renders the staged-item review list.
+- "Regenerate" (full wipe) keeps its exact old behavior — only the storage target changed, not the contract.
+
 ---
 
 ## Known Limitations & Future Enhancements
@@ -143,4 +152,4 @@ Docker healthcheck polls `/health` every few seconds; uvicorn's access log was l
 
 ---
 
-*Last updated: 2026-08-09*
+*Last updated: 2026-08-09 (Mind Castle scan feature)*
