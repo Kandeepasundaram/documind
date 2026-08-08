@@ -36,6 +36,7 @@ dist/
 
 chroma_data/
 data/
+certs/
 *.log
 .pytest_cache/
 .coverage

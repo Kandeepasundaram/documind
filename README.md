@@ -100,6 +100,24 @@ npm run dev
 
 By default the frontend calls `http://localhost:8000` (see `VITE_API_URL` in `frontend/src/api.js`).
 
+### Troubleshooting: Gemini calls fail with `SSL_ERROR_SSL: CERTIFICATE_VERIFY_FAILED`
+
+On Windows, if every Gemini call hangs and the backend log fills with `grpc` handshake
+failures (`unable to get local issuer certificate`), it's almost always antivirus TLS
+interception (Avast confirmed; likely any AV that scans HTTPS traffic) — it terminates HTTPS
+with its own self-signed root, but `grpc` (used under `google-generativeai`) ships its own
+bundled CA list and ignores the Windows trust store entirely, so it never trusts that root.
+
+Fix: run `scripts/fix_avast_grpc_cert.ps1` (PowerShell). It exports every cert from the
+Windows `LocalMachine\Root` store, appends them to `certifi`'s CA bundle, and writes the
+result to `certs/combined_ca_bundle.pem` (gitignored — regenerate per machine). Then set in
+`.env`:
+```
+GRPC_DEFAULT_SSL_ROOTS_FILE_PATH=<path the script printed>
+```
+and restart the backend. Re-run the script any time the handshake failures come back (e.g.
+after Avast rotates its root cert).
+
 ## Development — Lint, Format & Pre-commit
 
 ```bash
@@ -279,6 +297,7 @@ Unhandled exceptions are logged with full detail server-side (`logger.error(...,
 - `CHROMA_PERSIST_DIR` — Default: `./chroma_data`
 - `FRONTEND_PORT` — Default: `5173` — also drives the backend's CORS allow-list
 - `BACKEND_PORT` — Default: `8000` — Docker Compose port mapping only
+- `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` — Windows only, only needed if Gemini calls fail with `SSL_ERROR_SSL` (see [Troubleshooting](#troubleshooting-gemini-calls-fail-with-ssl_error_ssl-certificate_verify_failed))
 
 ## Demo Use Case
 

@@ -731,6 +731,21 @@ cd frontend &amp;&amp; npm install &amp;&amp; cd ..
 ruff check . &amp;&amp; ruff format .          # backend
 npm run lint &amp;&amp; npm run format             # frontend, inside frontend/
 pre-commit run --all-files                # both</code></pre>
+
+      <h3>Troubleshooting (Windows): Gemini calls fail with <code>SSL_ERROR_SSL</code></h3>
+      <p>
+        If every Gemini call hangs and the backend log fills with <code>grpc</code> handshake failures
+        (<code>CERTIFICATE_VERIFY_FAILED: unable to get local issuer certificate</code>), it's antivirus
+        TLS interception (Avast confirmed) — it terminates HTTPS with its own root cert, but
+        <code>grpc</code> ships its own bundled CA list and never sees the Windows trust store.
+      </p>
+      <pre><code>./scripts/fix_avast_grpc_cert.ps1
+# prints a GRPC_DEFAULT_SSL_ROOTS_FILE_PATH=... line — add it to .env, restart the backend</code></pre>
+      <p style="font-size:0.85rem; color:var(--text-muted);">
+        The script exports the Windows <code>LocalMachine\Root</code> store, appends it to <code>certifi</code>'s
+        bundle, and writes <code>certs/combined_ca_bundle.pem</code> (gitignored, per-machine — re-run any time
+        the failures come back).
+      </p>
     </section>
 
     <section id="config">

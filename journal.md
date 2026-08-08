@@ -79,6 +79,7 @@ Implemented both fixed-size and recursive chunking to showcase different approac
 - [x] Mind Castle feature (memory palace + SM-2 flashcards) — 2026-08-07
 - [x] Uvicorn access-log filter for `/health` polling noise — 2026-08-09
 - [x] Mind Castle scan-into-existing-rooms (incremental, row-normalized storage) — 2026-08-09
+- [x] Avast/grpc TLS fix scripted + documented — 2026-08-09
 - [ ] Demo GIF
 - [ ] Test suite
 
@@ -103,7 +104,7 @@ First run against a real `GEMINI_API_KEY` (never done before this point) surface
 - Default `EMBEDDING_MODEL` (`text-embedding-004`) is dead — 404 from the API.  Now `models/gemini-embedding-001`.
 - Default `GEMINI_MODEL` (`gemini-1.5-flash`) is dead; `gemini-2.5-flash` is gated off new API keys. Now `gemini-flash-latest`.
 
-Also hit two local-machine snags unrelated to the app: Python 3.13 has no numpy wheel compatible with chromadb/langchain's pin (needed 3.12), and Avast's TLS interception broke grpc's bundled CA roots (needed `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` pointed at a custom bundle). Neither needs an in-repo fix, just noted for next local run.
+Also hit two local-machine snags unrelated to the app: Python 3.13 has no numpy wheel compatible with chromadb/langchain's pin (needed 3.12), and Avast's TLS interception broke grpc's bundled CA roots. The numpy/Python version pin needs no in-repo fix. The Avast/grpc issue kept recurring on every fresh local run though, so it got a permanent fix on 2026-08-09 — see below.
 
 ### Developer doc added
 Added `ks_docs/documind_dev_doc.html` — a single-file HTML reference (features, user journey, architecture, full API reference, config table) for anyone (including future me) onboarding onto the codebase without re-reading `README.md` + `CLAUDE.md` + the source.
@@ -126,6 +127,11 @@ Mind Castle's only operation used to be full wipe-and-regenerate — uploading a
 - **Unplaced facts, staged for the user**: rather than silently dropping facts that don't fit any existing room, or silently inventing a room for them, they come back in the response unpersisted. New `POST /mindcastle/{collection}/resolve/existing-room` and `.../resolve/new-room` let the user manually route each one — pick a room from a dropdown, or type a name/description to spin up a brand-new room on the spot.
 - Frontend: a "Scan into castle" button appears in `MindCastleView` once a palace already exists and a PDF was just uploaded; a new `MindCastleScanReview` component renders the staged-item review list.
 - "Regenerate" (full wipe) keeps its exact old behavior — only the storage target changed, not the contract.
+
+Verified live end-to-end: uploaded a "Renaissance" PDF, generated a castle (5 rooms, 10 loci), graded one flashcard, then uploaded a second PDF mixing on-topic facts (Renaissance architecture) with off-topic ones (photosynthesis). Scan correctly placed the architecture facts into existing rooms and staged the photosynthesis facts as unplaced (all three suggesting the same sensible new room). Diffed before/after: all 5 original rooms and 10 original loci untouched byte-for-byte, and the graded flashcard's SM-2 state (`ease_factor`/`interval_days`/`repetitions`/`due_date`) was identical in sqlite after the scan — confirming old data survives a second-PDF scan.
+
+### Avast/grpc TLS interception — permanent fix (2026-08-09)
+The `SSL_ERROR_SSL: CERTIFICATE_VERIFY_FAILED` grpc handshake failures noted back on 2026-08-02 (Avast intercepting HTTPS with its own root cert, which `grpc`'s bundled CA list doesn't trust) kept recurring on every fresh local run and blocked live-testing the Mind Castle scan feature above until diagnosed again. Rather than re-deriving the fix each time, added `scripts/fix_avast_grpc_cert.ps1` — exports the Windows `LocalMachine\Root` store, appends it to `certifi`'s CA bundle, writes `certs/combined_ca_bundle.pem` (gitignored, per-machine). Point `GRPC_DEFAULT_SSL_ROOTS_FILE_PATH` at the printed path in `.env` and restart the backend. Documented in `README.md` (Troubleshooting) and the dev doc.
 
 ---
 
@@ -152,4 +158,4 @@ Mind Castle's only operation used to be full wipe-and-regenerate — uploading a
 
 ---
 
-*Last updated: 2026-08-09 (Mind Castle scan feature)*
+*Last updated: 2026-08-09 (Mind Castle scan feature, verified live; Avast/grpc permanent fix)*
